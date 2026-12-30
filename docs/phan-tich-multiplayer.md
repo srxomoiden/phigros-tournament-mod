@@ -41,7 +41,7 @@ Mod cài từ GitHub chạy trong sandbox (Samuelle) với quyền hạn chế:
 Khi đang ở trong một phòng của Rooms, `phigrospp.play` chỉ thêm bài vào hàng đợi. Vì vậy mod không thể tự đưa
 hai người vào bài nếu họ đang ngồi trong phòng đó.
 
-**Kết luận:** chọn–cấm luôn cần một server của mình, dù đi theo hướng nào.
+**Kết luận:** chọn–cấm cần một server của mình, trừ khi tác giả Phigros++ cho mod gửi tin qua Rooms.
 
 ## Ba hướng
 
