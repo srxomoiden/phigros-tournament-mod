@@ -52,6 +52,7 @@ export type Action =
 /** in ms */
 export const LIMITS = {
   turn: 30_000, // to pick or ban
+  think: 2_000, // for the bot before its turns
   autostart: 60_000, // before a song starts without both being ready
   start: 20_000, // to get in a song
   late: 120_000, // to end it after the other did
