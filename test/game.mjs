@@ -51,10 +51,12 @@ export const SONGS = NUMBERS.map((name, i) => ({
  * @param host where the server is, as "127.0.0.1:8787"
  * @param locked charts the player doesn't have, as "Song.Two.0 IN"
  * @param clock "real" runs by itself, "manual" only with tick()
+ * @param main what runs instead of the mod's init.lua, to try a part of it
  * @param speed how much faster than the wall's the game's clock goes, as the server's SPEED
  */
 export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.5, avatar = "", songs = SONGS, locked = [],
-  clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, scene = "ChapterSelector" } = {}) {
+  clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, main,
+  scene = "ChapterSelector" } = {}) {
   const lua = await factory.createEngine();
   const granted = {};
   for (const each of JSON.parse(fs.readFileSync(path.join(mod, "mod.json"), "utf8")).permissions.network.hosts) {
@@ -63,6 +65,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     granted[each] = true;
   }
   const sockets = new Map();
+  const sent = [];
+  let kept; // the files as the game closed
   let closed = false;
   let timer;
 
@@ -82,6 +86,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     measure: (text, size) => [...text].reduce((sum, c) => sum + (c.codePointAt(0) > 0x2e7f ? 1 : /[A-Z0-9mw]/.test(c) ? 0.62
       : /[ .,:;'!|ijl]/.test(c) ? 0.28 : 0.52), 0) * size,
     file: (name) => {
+      if (main && name === "init.lua") return main;
       const at = path.join(mod, name);
       return fs.existsSync(at) ? fs.readFileSync(at, "utf8") : undefined;
     },
@@ -103,7 +108,9 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
     send(id, text) {
       const socket = sockets.get(id);
-      if (socket?.readyState === WebSocket.OPEN) socket.send(text);
+      if (socket?.readyState !== WebSocket.OPEN) return;
+      sent.push(text);
+      socket.send(text);
     },
     hang(id) {
       const socket = sockets.get(id);
@@ -142,14 +149,24 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     button: (label) => call("button", { label }),
     /** the connections drop, as when the phone loses its network */
     drop() {
-      for (const socket of [...sockets.values()]) socket.close();
+      for (const [id, socket] of [...sockets]) {
+        sockets.delete(id);
+        call("heard", { id, what: "close" });
+        socket.close();
+      }
     },
+    /** what the mod sent over its connections */
+    sent,
+    /** as if the last connection said this */
+    hear: (text) => call("heard", { id: Math.max(...sockets.keys()), what: "message", text }),
+    /** the errors so far were meant to be */
+    forgive: () => call("forgive"),
     get toasts() { return state().toasts; },
     get played() { return state().played; },
     get shared() { return state().shared; },
     get errors() { return state().errors; },
     get logs() { return state().logs; },
-    get files() { return state().files; },
+    get files() { return closed ? kept : state().files; },
     get scene() { return state().scene; },
     get song() { return state().song; },
     get pausing() { return state().pausing; },
@@ -157,7 +174,9 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     /** ends the game, and fails when the mod had an error in it */
     close() {
       if (closed) return;
-      const { errors } = state();
+      const { errors, logs, files } = state();
+      kept = files;
+      errors.push(...logs.filter((line) => line.startsWith("1v1 failed"))); // those the mod caught itself
       clearInterval(timer);
       closed = true;
       for (const socket of sockets.values()) socket.close();

@@ -903,6 +903,8 @@ function bridge.heard(o)
   end
 end
 
+function bridge.forgive() G.errors, G.logs = {}, {} end
+
 function bridge.unlock(o) options.locked[o.chart] = nil end
 
 function bridge.answered(o) run(G.requests[o.id], o.status, o.body) end

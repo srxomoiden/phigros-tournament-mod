@@ -32,4 +32,10 @@ function me.ask(done)
   end)
 end
 
+-- fn(profile), after asking their name when it isn't known
+function me.known(fn)
+  local profile = me.profile()
+  if profile then fn(profile) else me.ask(fn) end
+end
+
 return me
