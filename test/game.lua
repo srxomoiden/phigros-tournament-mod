@@ -195,7 +195,7 @@ end
 local function node(kind, name, parent, pos, size, pivot)
   local raw = { kind = kind, name = name, parent = parent, pos = pos or { 0, 0 }, size = size or { 0, 0 },
     pivot = pivot or { 0, 0 }, children = {}, props = {}, faces = {}, alive = true }
-  G.made = G.made + 1
+  if kind ~= "clip" and kind ~= "sound" then G.made = G.made + 1 end -- only what's drawn
   if parent then parent.children[#parent.children + 1] = raw end
   return raw
 end

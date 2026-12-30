@@ -1,6 +1,7 @@
 -- this player's side of a match. the server says all of it at each change (match.state, as server/src/wire.ts makes it),
 -- so nothing here decides anything: it starts the songs, tells how they went, and says again what the server missed
 local config, log, net, pool, me, ask = require("config"), require("log"), require("net"), require("pool"), require("me"), require("ask")
+local start = require("start")
 local json = phigrospp.json
 
 local FILE = phigrospp.root .. "/session.json"
@@ -8,6 +9,8 @@ local MENUS = { ChapterSelector = true, SongSelector = true }
 -- the phases where only the match's songs are played
 local BUSY = { choosing = true, ready = true, playing = true, settling = true }
 local AWAY = 30 -- seconds a song may be paused in all, while the app is hidden
+-- the ms the server must still give to start a song for there to be a countdown. it gives 20 seconds, the countdown takes 5
+local ENOUGH = 15000
 local TRIES, RESUMING = 2, 40 -- how many times to connect before giving up on a room entered, or on the last one
 
 local ERRORS = {
@@ -32,7 +35,7 @@ local session
 local received -- when the state came
 local resuming, multiplayer = false, false -- whether back to an older match, whether in a room of the game's multiplayer
 local chosen, told -- the turn answered, the range whose charts were told
--- the song of the match: { attempt, id, level, started, on = it's on screen, result, quit, paused = seconds, since = when
+-- the song of the match: { attempt, id, level, itself = whether nobody waited for it, asked = when it was to start, started, on = it's on screen, result, quit, paused = seconds, since = when
 -- it was paused, notes = those judged as last told }
 local play
 local ending = false -- whether the song on screen was played to its end, which the game still has to save and show
@@ -53,6 +56,7 @@ local function out(message)
   forget()
   match.state, match.up, match.entering, match.closed, match.mine, match.theirs = nil, false, nil, false, nil, nil
   play, chosen, told = nil, nil, nil
+  start.cancel()
   match.changed()
 end
 
@@ -88,12 +92,16 @@ local function leave(why)
   end))
 end
 
-local function begin(s)
+-- counts: whether there's a countdown first, itself: whether it's the clock that starts it, not the players
+local function begin(s, counts, itself)
   local card = s.cards[s.rounds[s.round].card]
-  play = { attempt = s.attempt, id = card.id, level = card.level, paused = 0, notes = 0 }
+  play = { attempt = s.attempt, id = card.id, level = card.level, itself = itself, asked = now(), paused = 0, notes = 0 }
   match.mine, match.theirs = nil, nil
-  log("song %d: %s %s", s.attempt, card.id, card.level)
-  phigrospp.play(card.id, card.level, 0)
+  log("song %d: %s %s%s", s.attempt, card.id, card.level, counts and "" or ", at once")
+  local function go() phigrospp.play(card.id, card.level, 0) end
+  if counts then return start.count(go) end
+  start.cancel()
+  go()
 end
 
 on("song", log.guard(function(chart)
@@ -102,7 +110,7 @@ on("song", log.guard(function(chart)
   if play and not play.started and not play.quit and chart.id == play.id and chart.difficulty == play.level then
     play.started, play.on = true, true
     phigrospp.pausing(false) -- the other player waits on this play
-    log("started, %d notes", chart.notes)
+    log("started, %d notes, %.1f s after both were ready", chart.notes, now() - play.asked)
     report()
     match.changed()
   elseif s and BUSY[s.phase] then
@@ -176,6 +184,7 @@ function heard.welcome(m)
   session.token = m.token
   save()
   match.up, chosen, told = true, nil, nil
+  start.prepare()
 end
 
 function heard.state(m)
@@ -197,6 +206,7 @@ function heard.state(m)
   if not before or before.phase ~= m.phase or before.round ~= m.round or before.attempt ~= m.attempt then
     log("%s %s, round %d, attempt %d, %s %s", m.code, m.phase, m.round, m.attempt, m.status[1], m.status[2])
   end
+  local waited = match.left() -- for the players, as this came
   match.state, received, match.entering, resuming = m, now(), nil, false
   if m.turn ~= chosen then chosen = nil end
 
@@ -210,12 +220,14 @@ function heard.state(m)
     play = { attempt = m.attempt, result = session.play } -- the game closed right after the song
   elseif m.phase == "playing" and not (play and play.attempt == m.attempt) then
     if mine == "starting" then
-      begin(m)
+      -- not when the game was opened again in it, nor over a song of their own: there's no time to lose then
+      begin(m, before and m.left and m.left >= ENOUGH and not playing(), waited and waited < 1000)
     else
       play = { attempt = m.attempt, quit = true } -- the game closed during the song
     end
   elseif play and m.phase ~= "playing" and not (m.phase == "settling" and play.attempt == m.attempt) then
     play = nil
+    start.cancel()
     if session.play then
       session.attempt, session.play = nil, nil
       save()
@@ -321,6 +333,9 @@ function match.code() return session and session.code end
 
 -- whether the match's song is on screen, until its scene is left
 function match.on() return play ~= nil and play.on == true end
+
+-- whether the match's song is being counted down to: false, "both" when the players are ready, "itself" when time was up
+function match.counting() return start.counting() and play ~= nil and (play.itself and "itself" or "both") end
 
 -- the ms left to act, nothing when there's no hurry
 function match.left()
