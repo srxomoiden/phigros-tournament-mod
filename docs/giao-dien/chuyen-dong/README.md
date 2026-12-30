@@ -1,6 +1,8 @@
 # Bản xem trước chuyển động
 
-Vẽ ngày 30/12/2026, tông màu đã chọn. Đây là bản vẽ thử, **chưa phải ảnh chụp từ mod**. Tên bài, người chơi, ảnh bìa và số liệu đều là mẫu.
+Vẽ ngày 30/12/2026, tông màu đã chọn. Đây là bản vẽ thử, **chưa phải ảnh chụp từ mod**. Dùng cho alpha.4.
+Màn đếm ngược trong bản vẽ đã được thay bằng kiểu đếm ngay trên màn trước bài ([thiết kế](../../superpowers/specs/2026-12-30-dem-nguoc-design.md)), và nền
+sẽ đổi theo nền động của game. Tên bài, người chơi, ảnh bìa và số liệu đều là mẫu.
 
 | | |
 |---|---|

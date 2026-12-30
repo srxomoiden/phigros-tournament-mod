@@ -81,13 +81,16 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Trọn một trận 3 bài với máy
   - [x] Trọn một trận 3 bài giữa hai người
   - [ ] Trận 5 bài, rớt mạng, thoát giữa bài, tắt game rồi mở lại
-- [ ] Bản alpha.3: chuyển động, màu và đếm ngược
-  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
-  - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-chuyen-dong-va-dem-nguoc-design.md)
+- [ ] Bản alpha.3: đếm ngược theo nhịp tim, chuyển êm sang màn loading, dò PV boss
+  - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-dem-nguoc-design.md)
   - [ ] Duyệt tài liệu thiết kế
   - [ ] Lập trình và kiểm thử
   - [ ] Thử trên điện thoại thật
-- [ ] PV boss trước các bài boss, sau khi dò được video có sẵn trong game
+- [ ] Bản alpha.4: chuyển động, màu, âm thanh và PV boss
+  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
+  - [x] Viết [bản nháp thiết kế](docs/superpowers/specs/2026-12-30-chuyen-dong-va-mau-design.md)
+  - [ ] Nền động theo nền của game, chờ video mẫu
+  - [ ] PV boss, chờ kết quả dò từ alpha.3 và cập nhật server
 
 ## Tài liệu
 
