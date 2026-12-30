@@ -6,7 +6,9 @@ Mod đấu giải cho [Phigros++](https://github.com/ggmolly/PhigrosPlusPlus), b
 
 - [x] Đọc hệ thống mod của Phigros++
 - [x] [Phân tích mod multiplayer và hướng tích hợp](docs/phan-tich-multiplayer.md)
-- [ ] Chốt luật và hướng làm
-- [ ] Bản xem trước giao diện: phòng chờ, chọn–cấm, kết quả
+- [x] Chốt hướng làm: phòng 1v1 riêng, server Cloudflare Workers, tính tổng Acc
+- [x] Vẽ [bản xem trước giao diện](docs/giao-dien/README.md)
+- [ ] Duyệt giao diện
+- [ ] Viết và duyệt tài liệu thiết kế
 - [ ] Lập trình và kiểm thử
 - [ ] Bản alpha đầu tiên
