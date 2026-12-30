@@ -81,6 +81,13 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Trọn một trận 3 bài với máy
   - [x] Trọn một trận 3 bài giữa hai người
   - [ ] Trận 5 bài, rớt mạng, thoát giữa bài, tắt game rồi mở lại
+- [ ] Bản alpha.3: chuyển động, màu và đếm ngược
+  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
+  - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-chuyen-dong-va-dem-nguoc-design.md)
+  - [ ] Duyệt tài liệu thiết kế
+  - [ ] Lập trình và kiểm thử
+  - [ ] Thử trên điện thoại thật
+- [ ] PV boss trước các bài boss, sau khi dò được video có sẵn trong game
 
 ## Tài liệu
 
