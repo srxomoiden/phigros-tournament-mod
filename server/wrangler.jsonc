@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "phigros-1v1",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // SPEED divides every time limit, for the tests. BOT = "1" lets a player practise against the server
+  "vars": { "SPEED": "1", "BOT": "1" }
+}
