@@ -173,14 +173,22 @@ mod/               thư mục được đóng gói vào mod.zip
   net.lua          kết nối, nối lại, gửi và nhận
   match.lua        trạng thái trận phía người chơi, vào bài, gửi điểm
   pool.lua         danh sách bài đã mở khóa trong khoảng
+  me.lua           tên, số, avatar và RKS của người chơi
+  ask.lua          các hộp hỏi, mỗi lúc một hộp và không hiện trong bài
+  board.lua        điểm hai bên trong lúc đánh
   text.lua         định dạng Acc, điểm, thời gian
+  log.lua          nhật ký để gửi khi báo lỗi
+  config.lua       địa chỉ server và phiên bản
   screens/         mỗi màn hình một file
   mod.json         xin quyền kết nối tới server
 server/
   src/rules.ts     luật thuần: trạng thái + thao tác → trạng thái mới, không đụng mạng
   src/match.ts     Durable Object của một phòng
   src/lobby.ts     danh sách phòng
-  src/index.ts     đường dẫn HTTP, trang /r/<mã>
+  src/wire.ts      kiểm tra tin nhận, đổi trạng thái thành tin gửi
+  src/bot.ts       đối thủ máy
+  src/index.ts     đường dẫn HTTP
+  src/page.ts      trang chính và trang mời /r/<mã>
   test/
 test/              kiểm thử phần Lua với môi trường game giả
 ```
