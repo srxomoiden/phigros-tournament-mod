@@ -1,0 +1,14 @@
+{
+  "name": "phigros-1v1-mod-tests",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "luaparse": "0.3.1",
+    "vitest": "5.1.2",
+    "wasmoon": "1.16.0"
+  }
+}

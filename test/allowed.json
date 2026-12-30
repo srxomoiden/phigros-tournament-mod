@@ -1,0 +1,2177 @@
+{
+ "version": "1.13.1",
+ "commit": "35f945bfb449de13a65d0a52df480b8cf8f09fe5",
+ "lua": [
+  "assert",
+  "error",
+  "ipairs",
+  "next",
+  "pairs",
+  "pcall",
+  "rawequal",
+  "rawget",
+  "rawlen",
+  "select",
+  "tonumber",
+  "tostring",
+  "type",
+  "xpcall",
+  "_VERSION",
+  "_G",
+  "string",
+  "math",
+  "table",
+  "utf8",
+  "os",
+  "coroutine",
+  "debug",
+  "CS",
+  "il2cpp",
+  "collectgarbage",
+  "setmetatable",
+  "getmetatable",
+  "load",
+  "require",
+  "print",
+  "skin",
+  "phigrospp"
+ ],
+ "string": [
+  "byte",
+  "char",
+  "find",
+  "format",
+  "gmatch",
+  "gsub",
+  "len",
+  "lower",
+  "match",
+  "pack",
+  "packsize",
+  "rep",
+  "reverse",
+  "sub",
+  "unpack",
+  "upper"
+ ],
+ "os": [
+  "clock",
+  "date",
+  "difftime",
+  "time"
+ ],
+ "api": [
+  "setting",
+  "category",
+  "button",
+  "link",
+  "progress",
+  "row",
+  "scene",
+  "now",
+  "toast",
+  "playing",
+  "stats",
+  "touches",
+  "replaying",
+  "song",
+  "rks",
+  "language",
+  "records",
+  "appearance",
+  "grade",
+  "on",
+  "after",
+  "every",
+  "hook",
+  "unhook",
+  "songs",
+  "tab",
+  "image",
+  "hitsound",
+  "chapter"
+ ],
+ "phigrospp": [
+  "asset",
+  "base64",
+  "busy",
+  "counts",
+  "drawn",
+  "feature",
+  "find",
+  "frameRate",
+  "game",
+  "app",
+  "hex",
+  "hold",
+  "jpg",
+  "jump",
+  "leave",
+  "native",
+  "offset",
+  "pauseButton",
+  "pausing",
+  "pick",
+  "platform",
+  "play",
+  "preview",
+  "profileLink",
+  "refreshRate",
+  "reload",
+  "restart",
+  "selected",
+  "share",
+  "speed",
+  "sprite",
+  "system",
+  "tag",
+  "targetFrameRate",
+  "texture",
+  "thermal",
+  "time",
+  "unbase64",
+  "unhex",
+  "unlocked",
+  "version",
+  "viewport",
+  "wait",
+  "webp",
+  "zoom",
+  "phc",
+  "tophc",
+  "unzip",
+  "json",
+  "crypto",
+  "frame",
+  "root",
+  "charts",
+  "modifiers",
+  "replay",
+  "ui",
+  "dir",
+  "click",
+  "emit",
+  "play",
+  "read",
+  "exists",
+  "list",
+  "write",
+  "remove",
+  "decode",
+  "rechart",
+  "fetch",
+  "socket",
+  "open"
+ ],
+ "ui": [
+  "ask",
+  "avatar",
+  "bar",
+  "barButton",
+  "carousel",
+  "checkbox",
+  "chip",
+  "clone",
+  "colour",
+  "colours",
+  "cover",
+  "danger",
+  "fit",
+  "field",
+  "group",
+  "header",
+  "HEADER",
+  "icon",
+  "list",
+  "menuFont",
+  "overlay",
+  "page",
+  "paging",
+  "panel",
+  "place",
+  "player",
+  "rect",
+  "resultButton",
+  "roles",
+  "rows",
+  "scoreFont",
+  "screen",
+  "shortcut",
+  "sideButton",
+  "slide",
+  "spinner",
+  "switch",
+  "tappable",
+  "text",
+  "toasted",
+  "touch",
+  "view",
+  "dialog",
+  "confirm",
+  "choose",
+  "ask",
+  "close",
+  "video"
+ ],
+ "replay": [
+  "action",
+  "bests",
+  "button",
+  "chunk",
+  "feed",
+  "follow",
+  "list",
+  "marks",
+  "takeover",
+  "state"
+ ],
+ "charts": [
+  "getter",
+  "has",
+  "manifest",
+  "music",
+  "private",
+  "source"
+ ],
+ "modifiers": [
+  "fits",
+  "lanes",
+  "list",
+  "multiplier",
+  "names",
+  "pick",
+  "play",
+  "random",
+  "ranked",
+  "strip",
+  "total"
+ ],
+ "icons": [
+  "arrow-left",
+  "badge-check",
+  "check",
+  "chevron-down",
+  "chevron-left",
+  "chevron-right",
+  "chevron-up",
+  "clock",
+  "cloud",
+  "copy",
+  "crown",
+  "download",
+  "eye",
+  "eye-off",
+  "fast-forward",
+  "globe",
+  "layers",
+  "loader-circle",
+  "lock",
+  "menu",
+  "minus",
+  "pause",
+  "pencil",
+  "play",
+  "plus",
+  "redo-2",
+  "refresh-cw",
+  "rewind",
+  "scissors",
+  "search",
+  "send",
+  "skip-back",
+  "skip-forward",
+  "square",
+  "square-check",
+  "star",
+  "trash-2",
+  "trophy",
+  "undo-2",
+  "user-plus",
+  "users",
+  "x"
+ ],
+ "classes": {
+  "AAImage": {
+   "game": true,
+   "refused": []
+  },
+  "AboutUs": {
+   "game": true,
+   "refused": [
+    "StartPlay"
+   ]
+  },
+  "AddressableAudioSource": {
+   "game": true,
+   "refused": []
+  },
+  "AddressableAudioSourceEx": {
+   "game": true,
+   "refused": []
+  },
+  "AddressableImageLoader": {
+   "game": true,
+   "refused": []
+  },
+  "AddressableImageLoaderWithLowResPreview": {
+   "game": true,
+   "refused": []
+  },
+  "AmetrineLevelMod": {
+   "game": true,
+   "refused": []
+  },
+  "AnimationDirector": {
+   "game": true,
+   "refused": []
+  },
+  "Assets.Phigros2.Utils.Tools": {
+   "game": true,
+   "refused": [
+    "OpenURL",
+    "openURL"
+   ]
+  },
+  "AutoFindTranslucentSource": {
+   "game": true,
+   "refused": []
+  },
+  "AvatarInfo": {
+   "game": true,
+   "refused": []
+  },
+  "BackgroundScaler": {
+   "game": true,
+   "refused": []
+  },
+  "BlackMaskControl": {
+   "game": true,
+   "refused": []
+  },
+  "BlackScreen": {
+   "game": true,
+   "refused": []
+  },
+  "BlackScreenTransition": {
+   "game": true,
+   "refused": []
+  },
+  "BlockRender": {
+   "game": true,
+   "refused": []
+  },
+  "BloomSettings": {
+   "game": true,
+   "refused": []
+  },
+  "BoxBlurSettings": {
+   "game": true,
+   "refused": []
+  },
+  "C9AfterDeductionCaptionControl": {
+   "game": true,
+   "refused": []
+  },
+  "C9S6LevelEffect": {
+   "game": true,
+   "refused": []
+  },
+  "Ch8Effect.MessageController": {
+   "game": true,
+   "refused": []
+  },
+  "Ch8Effect.MessageInfo": {
+   "game": true,
+   "refused": []
+  },
+  "ChangeColorSettings": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter8HintControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter8SecPhaseEffect": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter8SelectMusicControl": {
+   "game": true,
+   "refused": [
+    "ToSongList"
+   ]
+  },
+  "Chapter9CollectionDetailsControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9CollectionDetailsIOLSizeControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9ColorOverlayControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9InputPasswordControl": {
+   "game": true,
+   "refused": [
+    "Submit"
+   ]
+  },
+  "Chapter9MapElement": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9MapElementLink": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9PuzzleControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9PuzzlePiece": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9PuzzlePopupControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9SongDetailsControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9SongDetailsIllustrationSizeControl": {
+   "game": true,
+   "refused": []
+  },
+  "Chapter9SongDetailsLockedControl": {
+   "game": true,
+   "refused": []
+  },
+  "ChapterInfo": {
+   "game": true,
+   "refused": []
+  },
+  "ChapterSelector": {
+   "game": true,
+   "refused": []
+  },
+  "ChapterSelectorUnlockInfo": {
+   "game": true,
+   "refused": []
+  },
+  "ChapterSongInfo": {
+   "game": true,
+   "refused": []
+  },
+  "ChapterSongItem": {
+   "game": true,
+   "refused": []
+  },
+  "Chart": {
+   "game": true,
+   "refused": []
+  },
+  "ChartNote": {
+   "game": true,
+   "refused": []
+  },
+  "ChartPath": {
+   "game": true,
+   "refused": []
+  },
+  "ChartUnlock": {
+   "game": true,
+   "refused": []
+  },
+  "ClickControl": {
+   "game": true,
+   "refused": []
+  },
+  "ClockParadoxEventEnter": {
+   "game": true,
+   "refused": []
+  },
+  "CloudSaveInfoDisplay": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionDatabase": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionDetailControl": {
+   "game": true,
+   "refused": [
+    "ShowFile"
+   ]
+  },
+  "CollectionFileControl": {
+   "game": true,
+   "refused": [
+    "Select"
+   ]
+  },
+  "CollectionFolder": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionFolderControl": {
+   "game": true,
+   "refused": [
+    "OpenFile"
+   ]
+  },
+  "CollectionInformation": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionItem": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionItemIndex": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionRequirementType": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionSong": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionText": {
+   "game": true,
+   "refused": []
+  },
+  "CollectionsControl": {
+   "game": true,
+   "refused": [
+    "OpenFile"
+   ]
+  },
+  "CompressionGlitchSettings": {
+   "game": true,
+   "refused": []
+  },
+  "ConditionalObject": {
+   "game": true,
+   "refused": []
+  },
+  "Constants": {
+   "game": true,
+   "refused": []
+  },
+  "CountDownTimeControl": {
+   "game": true,
+   "refused": []
+  },
+  "CutInAnimator": {
+   "game": true,
+   "refused": []
+  },
+  "D321UnlockControl": {
+   "game": true,
+   "refused": []
+  },
+  "DFLevelEffect": {
+   "game": true,
+   "refused": []
+  },
+  "DFUnlockControl": {
+   "game": true,
+   "refused": []
+  },
+  "DSUnlockControl": {
+   "game": true,
+   "refused": []
+  },
+  "DestroyThis": {
+   "game": true,
+   "refused": [
+    "OnDestroy"
+   ]
+  },
+  "Destruction321LevelEffect": {
+   "game": true,
+   "refused": [
+    "DestructAnimation"
+   ]
+  },
+  "DesultorySignalsIntroCanvasScaller": {
+   "game": true,
+   "refused": []
+  },
+  "DesultorySignalsIntroControl": {
+   "game": true,
+   "refused": []
+  },
+  "DesultorySignalsLevelEffects": {
+   "game": true,
+   "refused": []
+  },
+  "DesultorySignalsSessionBootStrap": {
+   "game": true,
+   "refused": []
+  },
+  "DimensionSlashSettings": {
+   "game": true,
+   "refused": []
+  },
+  "DoppelgangerLevelEffect": {
+   "game": true,
+   "refused": [
+    "TryStripHdUnlockNote"
+   ]
+  },
+  "DragControl": {
+   "game": true,
+   "refused": []
+  },
+  "DualKawaseBlurSettings": {
+   "game": true,
+   "refused": []
+  },
+  "EvanescentExitEvent": {
+   "game": true,
+   "refused": []
+  },
+  "EvanescentUnlockEvent": {
+   "game": true,
+   "refused": []
+  },
+  "Exposure_Saturate_ContrastSettings": {
+   "game": true,
+   "refused": []
+  },
+  "Extensions": {
+   "game": true,
+   "refused": [
+    "ApplyUsernameFilter"
+   ]
+  },
+  "FakeAboutUsControl": {
+   "game": true,
+   "refused": []
+  },
+  "FileRange": {
+   "game": true,
+   "refused": []
+  },
+  "FingerManagement": {
+   "game": true,
+   "refused": []
+  },
+  "Fingers": {
+   "game": true,
+   "refused": []
+  },
+  "FitTextWidth": {
+   "game": true,
+   "refused": []
+  },
+  "FitWidth": {
+   "game": true,
+   "refused": []
+  },
+  "FixAudioControl": {
+   "game": true,
+   "refused": [
+    "SetDspTime"
+   ]
+  },
+  "FlashAnimation": {
+   "game": true,
+   "refused": []
+  },
+  "FlickControl": {
+   "game": true,
+   "refused": []
+  },
+  "FloatingPanelsControl": {
+   "game": true,
+   "refused": []
+  },
+  "FolderSummaryControl": {
+   "game": true,
+   "refused": []
+  },
+  "GameInformation": {
+   "game": true,
+   "refused": [
+    "CheckInternetConnection",
+    "CreateLeaderboardWithGlobalID",
+    "GetKey",
+    "GetSelfIntro",
+    "GetSongAllRecord",
+    "GetSongRecord",
+    "GetUserName",
+    "SetSelfIntro",
+    "SetSongRecord",
+    "SetUserName",
+    "_main",
+    "_updateInfos",
+    "set_main"
+   ]
+  },
+  "GetCollectionControl": {
+   "game": true,
+   "refused": [
+    "AreAllSaveKeysUnlocked",
+    "EvaluateStateUnlocks",
+    "HandleSceneEntered",
+    "MarkCollectionRead",
+    "ReloadCollectionItems",
+    "RemoveUnavailableCollectionItems",
+    "UnlockCollectionTo"
+   ]
+  },
+  "GetEase": {
+   "game": true,
+   "refused": []
+  },
+  "GetableItem": {
+   "game": true,
+   "refused": [
+    "Get"
+   ]
+  },
+  "GlitchDogSettings": {
+   "game": true,
+   "refused": []
+  },
+  "GlitchSettings": {
+   "game": true,
+   "refused": []
+  },
+  "HPDisplayControl": {
+   "game": true,
+   "refused": []
+  },
+  "HPProvider": {
+   "game": true,
+   "refused": []
+  },
+  "HateLevelEffects": {
+   "game": true,
+   "refused": []
+  },
+  "HateSessionBootStrap": {
+   "game": true,
+   "refused": []
+  },
+  "HoldControl": {
+   "game": true,
+   "refused": []
+  },
+  "IChapter9MapFocusProvider": {
+   "game": true,
+   "refused": []
+  },
+  "IdBuilder": {
+   "game": true,
+   "refused": []
+  },
+  "IgalltaUnlock": {
+   "game": true,
+   "refused": []
+  },
+  "IllustrationInfo": {
+   "game": true,
+   "refused": []
+  },
+  "ImageFit": {
+   "game": true,
+   "refused": []
+  },
+  "IntroductionMod": {
+   "game": true,
+   "refused": []
+  },
+  "JudgeControl": {
+   "game": true,
+   "refused": []
+  },
+  "JudgeLine": {
+   "game": true,
+   "refused": []
+  },
+  "JudgeLineControl": {
+   "game": true,
+   "refused": []
+  },
+  "JudgeLineEvent": {
+   "game": true,
+   "refused": []
+  },
+  "JudgeLineImage": {
+   "game": true,
+   "refused": []
+  },
+  "Key": {
+   "game": true,
+   "refused": []
+  },
+  "LensDistortionGraphicRaycaster": {
+   "game": true,
+   "refused": []
+  },
+  "LensDistortionSettings": {
+   "game": true,
+   "refused": []
+  },
+  "LevelBarController": {
+   "game": true,
+   "refused": []
+  },
+  "LevelControl": {
+   "game": true,
+   "refused": []
+  },
+  "LevelInfo": {
+   "game": true,
+   "refused": []
+  },
+  "LevelInformation": {
+   "game": true,
+   "refused": []
+  },
+  "LevelMods": {
+   "game": true,
+   "refused": []
+  },
+  "LevelOverControl": {
+   "game": true,
+   "refused": [
+    "GetCollection",
+    "HandleAboutTheUniverseEventLogic",
+    "HandleAboutTheUniverseUnlock",
+    "HandleC9EvanescentUnlock",
+    "HandleC9ImplexroughUnlock",
+    "HandleIgalltaEventLogic"
+   ]
+  },
+  "LevelRecord": {
+   "game": true,
+   "refused": []
+  },
+  "LevelResultInfo": {
+   "game": true,
+   "refused": [
+    "IntScore"
+   ]
+  },
+  "LevelSliderController": {
+   "game": true,
+   "refused": []
+  },
+  "LevelStartInfo": {
+   "game": true,
+   "refused": [
+    "songsId",
+    "songsLevel"
+   ]
+  },
+  "LevelUICont": {
+   "game": true,
+   "refused": []
+  },
+  "LightBandSettings": {
+   "game": true,
+   "refused": []
+  },
+  "LongSongNameReplacement": {
+   "game": true,
+   "refused": []
+  },
+  "LuminescenceLevelEffect": {
+   "game": true,
+   "refused": [
+    "UnlockRetribution"
+   ]
+  },
+  "MenuManager": {
+   "game": true,
+   "refused": []
+  },
+  "MessageLevelEffects": {
+   "game": true,
+   "refused": []
+  },
+  "MessageSessionBootStrap": {
+   "game": true,
+   "refused": []
+  },
+  "MoneyUnit": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlur": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlur2D": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlur3D": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlurBase": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlurGhost": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlurGhost2D": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlurGhost3D": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlurInterpolate": {
+   "game": true,
+   "refused": []
+  },
+  "MotionBlurMeshUtility": {
+   "game": true,
+   "refused": []
+  },
+  "MultiLanguageImage": {
+   "game": true,
+   "refused": []
+  },
+  "MultiLanguageManager": {
+   "game": true,
+   "refused": []
+  },
+  "MultiLanguageSprite": {
+   "game": true,
+   "refused": []
+  },
+  "MultiLanguageTextBase": {
+   "game": true,
+   "refused": []
+  },
+  "MultiLanguageTextMesh": {
+   "game": true,
+   "refused": []
+  },
+  "MyInput": {
+   "game": true,
+   "refused": []
+  },
+  "NoteUpdateManager": {
+   "game": true,
+   "refused": []
+  },
+  "OpticsCompensationSettings": {
+   "game": true,
+   "refused": []
+  },
+  "ParallelogramTextIndent": {
+   "game": true,
+   "refused": []
+  },
+  "Pause": {
+   "game": true,
+   "refused": []
+  },
+  "PetrichorLevelMod": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.ChallengeMode.Scripts.ChallengeModeControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.ChallengeMode.Scripts.ChallengeModeLevelModControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.ChallengeMode.Scripts.ChallengeModeOverControl": {
+   "game": true,
+   "refused": [
+    "Back",
+    "OpenRankWindow",
+    "UnlockC9HiddenSongKeys"
+   ]
+  },
+  "Phigros2.ChallengeMode.Scripts.SecretChallengeLifeRules": {
+   "game": true,
+   "refused": [
+    "ApplyAfterSuccess",
+    "ClearSaved",
+    "GetSavedTierIndex",
+    "PromoteAfterFailure",
+    "SetSelectedTierIndex",
+    "SetUnlockedTierIndex",
+    "TryConsumePendingUnlock"
+   ]
+  },
+  "Phigros2.Chapter9.C9DeductionControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.C9S6Unlock": {
+   "game": true,
+   "refused": [
+    "Complete"
+   ]
+  },
+  "Phigros2.Chapter9.C9SecretCollectionControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.C9StoryControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.C9StoryPostEffects": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9CollectionGlitchRemover": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9CollectionUnlockSprite": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9EntranceToTheChaosGlitch": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9FakeChallengeSongSelector": {
+   "game": true,
+   "refused": [
+    "SetLevel"
+   ]
+  },
+  "Phigros2.Chapter9.Chapter9LevelsSettings": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9MapOverview": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9Phase1Control": {
+   "game": true,
+   "refused": [
+    "OpenCollectionHorizontal",
+    "OpenCollectionHorizontalWithImage",
+    "OpenCollectionVertical",
+    "SetLevel",
+    "ToPhase2",
+    "ToSongList"
+   ]
+  },
+  "Phigros2.Chapter9.Chapter9PoyidomejiuAltGlitch": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9SongLevelStartControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9SongUnlockSprite": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9StoryTextView": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9UnlockNavigation": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Chapter9WhiteoutTransition": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.ExoplanetaryMirageUnlock": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.ImplexroughRandomGlitch": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Key": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.LaunchControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.LevelMods.BaselineCourseLevel.BaselineCourseLevelMod": {
+   "game": true,
+   "refused": [
+    "QuitForMessageResume",
+    "ResolveNextScene"
+   ]
+  },
+  "Phigros2.Chapter9.Phase2.Chapter9Phase2Config": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Phase2.Chapter9Phase2Progress": {
+   "game": true,
+   "refused": [
+    "SaveStep",
+    "TryAdvance",
+    "TryAwaitAmetrine",
+    "TryAwaitTrueHomeTrueWorld",
+    "TryBeginSecondPhase",
+    "TryCompleteAmetrine",
+    "TryCompletePetrichor"
+   ]
+  },
+  "Phigros2.Chapter9.Phase2.Chapter9Phase2Rules": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Phase2.Chapter9Phase2Session": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Phase2.Chapter9Phase2State": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Phase2.CollectionRequirement": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Scripts.Chapter9Phase2Control": {
+   "game": true,
+   "refused": [
+    "OpenCollectionHorizontal",
+    "OpenCollectionHorizontalWithImage",
+    "OpenCollectionVertical",
+    "SetLevel",
+    "ToSongList"
+   ]
+  },
+  "Phigros2.Chapter9.Scripts.Phase2.BaselineChallengeStartControl": {
+   "game": true,
+   "refused": [
+    "SetLevel"
+   ]
+  },
+  "Phigros2.Chapter9.Scripts.Phase2.Chapter9Phase2Effect": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Scripts.Phase2.FirstEnterPhase2Control": {
+   "game": true,
+   "refused": [
+    "OnFinished"
+   ]
+  },
+  "Phigros2.Chapter9.Scripts.Phase2.HateEffects": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.Scripts.Phase2.PetrichorHintControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.TwoFingerPinchSession": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Chapter9.WorldCanvasScroller": {
+   "game": true,
+   "refused": [
+    "positionSaveKey"
+   ]
+  },
+  "Phigros2.Level.Mods.SecretChallengeLife.LifeBarCanvasFit": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Level.Mods.SecretChallengeLife.SecretChallengeLifeBar": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Level.Mods.SecretChallengeLife.SecretChallengeLifeMod": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Level.Scripts.PreviewElementUpdateControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.LevelSceneAssets.Mods.QZK.QzkLevelEffect": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.SaturnOS.PopupControl": {
+   "game": true,
+   "refused": [
+    "OnClickYes"
+   ]
+  },
+  "Phigros2.SaturnOS.VisionReplayButton": {
+   "game": true,
+   "refused": [
+    "OnClick"
+   ]
+  },
+  "Phigros2.SongSelector.ChallengeStartBackgroundUv": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.SongSelector.ChallengeStartReveal": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.SongSelector.Scripts.ChallengeSongItem": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.SongSelector.Scripts.ChallengeSongSelectorControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.SongSelector.Scripts.LifeBadgeControl": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.SongSelector.Scripts.LifeUnlockControl": {
+   "game": true,
+   "refused": [
+    "TryShowPendingUnlock"
+   ]
+  },
+  "Phigros2.Utils.MultiLanguageText.MultiLanguageTextString": {
+   "game": true,
+   "refused": []
+  },
+  "Phigros2.Utils.TrueRandom": {
+   "game": true,
+   "refused": []
+  },
+  "PlayerBarControl": {
+   "game": true,
+   "refused": [
+    "CreateLeaderboardWithGlobalID",
+    "GetLeaderBoard"
+   ]
+  },
+  "PopupAdapter": {
+   "game": true,
+   "refused": []
+  },
+  "PopupRenderer": {
+   "game": true,
+   "refused": []
+  },
+  "PostEffectSettings": {
+   "game": true,
+   "refused": []
+  },
+  "PostProcessingManager": {
+   "game": true,
+   "refused": []
+  },
+  "PreviewClipPlayer": {
+   "game": true,
+   "refused": []
+  },
+  "ProgressControl": {
+   "game": true,
+   "refused": []
+  },
+  "ProjectEditor.PreviewScripts.PreviewBlockControl": {
+   "game": true,
+   "refused": []
+  },
+  "QDEventControl": {
+   "game": true,
+   "refused": []
+  },
+  "RGBShiftSettings": {
+   "game": true,
+   "refused": []
+  },
+  "RadialBlurSettings": {
+   "game": true,
+   "refused": []
+  },
+  "RatingDisplayController": {
+   "game": true,
+   "refused": []
+  },
+  "RetributionEffect": {
+   "game": true,
+   "refused": []
+  },
+  "RetributionEffectSecondPhase": {
+   "game": true,
+   "refused": []
+  },
+  "RrharilEnterControl": {
+   "game": true,
+   "refused": []
+  },
+  "RrharilEventLevelStart001Control": {
+   "game": true,
+   "refused": []
+  },
+  "RrharilEventLevelStart100Control": {
+   "game": true,
+   "refused": []
+  },
+  "RrharilEventLevelStart150Control": {
+   "game": true,
+   "refused": []
+  },
+  "RrharilMissionStart": {
+   "game": true,
+   "refused": []
+  },
+  "RrharilUnlockControl": {
+   "game": true,
+   "refused": []
+  },
+  "SEPlayer": {
+   "game": true,
+   "refused": []
+  },
+  "SS4RightEdgeEmitter": {
+   "game": true,
+   "refused": []
+  },
+  "SaturnOSControl": {
+   "game": true,
+   "refused": [
+    "OpenLimboWiki"
+   ]
+  },
+  "SaturnOSLaunchControl": {
+   "game": true,
+   "refused": []
+  },
+  "ScoreControl": {
+   "game": true,
+   "refused": []
+  },
+  "ScreenOrientationManager": {
+   "game": true,
+   "refused": []
+  },
+  "SettingFrameScrollControl": {
+   "game": true,
+   "refused": []
+  },
+  "SettingLayoutAdjuster": {
+   "game": true,
+   "refused": []
+  },
+  "SettingTabController": {
+   "game": true,
+   "refused": []
+  },
+  "SettingTabSliderController": {
+   "game": true,
+   "refused": []
+  },
+  "ShaderPreCompiler": {
+   "game": true,
+   "refused": []
+  },
+  "ShadowWiggle": {
+   "game": true,
+   "refused": []
+  },
+  "ShareScore": {
+   "game": true,
+   "refused": [
+    "OnClick"
+   ]
+  },
+  "ShowTips": {
+   "game": true,
+   "refused": []
+  },
+  "SimpleSoftMask": {
+   "game": true,
+   "refused": []
+  },
+  "SimpleVignetteSettings": {
+   "game": true,
+   "refused": []
+  },
+  "SongAllComboBase": {
+   "game": true,
+   "refused": []
+  },
+  "SongDetailAutoPlayPresenter": {
+   "game": true,
+   "refused": []
+  },
+  "SongInfoChecker": {
+   "game": true,
+   "refused": []
+  },
+  "SongListItem": {
+   "game": true,
+   "refused": []
+  },
+  "SongSelector": {
+   "game": true,
+   "refused": [
+    "Buy",
+    "OpenLink",
+    "ToSimulateMode"
+   ]
+  },
+  "SongSelectorItem": {
+   "game": true,
+   "refused": []
+  },
+  "SongUpdate": {
+   "game": true,
+   "refused": []
+  },
+  "SongsItem": {
+   "game": true,
+   "refused": [
+    "difficulty",
+    "levels",
+    "songsId"
+   ]
+  },
+  "SortBySongBase": {
+   "game": true,
+   "refused": []
+  },
+  "SpeedEvent": {
+   "game": true,
+   "refused": []
+  },
+  "SplashScene3.CutInAnimation": {
+   "game": true,
+   "refused": []
+  },
+  "StatsFrameController": {
+   "game": true,
+   "refused": [
+    "Login",
+    "Logout",
+    "SetPlayerInfo",
+    "Sync",
+    "ToggleAutoSync",
+    "ToggleEditMode",
+    "inEditMode",
+    "playerName",
+    "selfIntro",
+    "userIdText"
+   ]
+  },
+  "SubtractBlockPostProcessor": {
+   "game": true,
+   "refused": []
+  },
+  "TextSpacing": {
+   "game": true,
+   "refused": []
+  },
+  "TextSpacingHeightMatcher": {
+   "game": true,
+   "refused": []
+  },
+  "TheChariotEffect": {
+   "game": true,
+   "refused": [
+    "UnlockRetribution"
+   ]
+  },
+  "TipsProvider": {
+   "game": true,
+   "refused": []
+  },
+  "TouchBlockBehavior": {
+   "game": true,
+   "refused": []
+  },
+  "Traduction": {
+   "game": true,
+   "refused": []
+  },
+  "TranslucentSourceControl": {
+   "game": true,
+   "refused": []
+  },
+  "TriFrameCutOutBehavior": {
+   "game": true,
+   "refused": []
+  },
+  "TriGridControl": {
+   "game": true,
+   "refused": []
+  },
+  "TurnToLoad": {
+   "game": true,
+   "refused": []
+  },
+  "TweenInfo": {
+   "game": true,
+   "refused": [
+    "onComplete",
+    "onStart"
+   ]
+  },
+  "TweenManager": {
+   "game": true,
+   "refused": []
+  },
+  "TweenOneShootControl": {
+   "game": true,
+   "refused": []
+  },
+  "TweenStateControl": {
+   "game": true,
+   "refused": []
+  },
+  "UiChange": {
+   "game": true,
+   "refused": []
+  },
+  "UnityEngine.UI.MultiLanguageFromTextBase": {
+   "game": true,
+   "refused": []
+  },
+  "UnityEngine.UI.MultiLanguageText": {
+   "game": true,
+   "refused": []
+  },
+  "VignettePlusSettings": {
+   "game": true,
+   "refused": []
+  },
+  "WaveDisplay": {
+   "game": true,
+   "refused": []
+  },
+  "WaveSource": {
+   "game": true,
+   "refused": []
+  },
+  "CloudSaveSummary": {
+   "game": false,
+   "refused": [
+    "Deserialize",
+    "FromLocalSave",
+    "Serialize"
+   ]
+  },
+  "SettingItemsManager": {
+   "game": false,
+   "refused": [
+    "AddButton",
+    "AddSlider",
+    "AddToggle"
+   ]
+  },
+  "System.Object": {
+   "game": false,
+   "refused": [
+    "GetType",
+    "MemberwiseClone"
+   ]
+  },
+  "System.ValueType": {
+   "game": false,
+   "refused": []
+  },
+  "System.Array": {
+   "game": false,
+   "refused": []
+  },
+  "System.DateTime": {
+   "game": false,
+   "refused": []
+  },
+  "System.TimeSpan": {
+   "game": false,
+   "refused": []
+  },
+  "System.Nullable`1": {
+   "game": false,
+   "refused": []
+  },
+  "System.Collections.Generic.Dictionary`2": {
+   "game": false,
+   "refused": []
+  },
+  "System.Collections.Generic.HashSet`1": {
+   "game": false,
+   "refused": []
+  },
+  "System.Collections.Generic.KeyValuePair`2": {
+   "game": false,
+   "refused": []
+  },
+  "System.Collections.Generic.List`1": {
+   "game": false,
+   "refused": []
+  },
+  "System.Collections.Generic.Queue`1": {
+   "game": false,
+   "refused": []
+  },
+  "System.Collections.Generic.Stack`1": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Animation": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AnimationClip": {
+   "game": false,
+   "refused": [
+    "AddEvent",
+    "SetCurve",
+    "events"
+   ]
+  },
+  "UnityEngine.AnimationCurve": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AnimationState": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Animator": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AnimatorClipInfo": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AnimatorStateInfo": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Application": {
+   "game": false,
+   "refused": [
+    "OpenURL"
+   ]
+  },
+  "UnityEngine.AudioBehaviour": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AudioClip": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AudioListener": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AudioLowPassFilter": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AudioSettings": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.AudioSource": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Behaviour": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Bounds": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Camera": {
+   "game": false,
+   "refused": [
+    "CopyStereoDeviceProjectionMatrixToNonJittered",
+    "GetStereoNonJitteredProjectionMatrix",
+    "GetStereoProjectionMatrix",
+    "GetStereoViewMatrix",
+    "SetStereoProjectionMatrix",
+    "SetStereoViewMatrix"
+   ]
+  },
+  "UnityEngine.Canvas": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.CanvasGroup": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.CanvasRenderer": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Color": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Color32": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Component": {
+   "game": false,
+   "refused": [
+    "SendMessage",
+    "SendMessageUpwards",
+    "BroadcastMessage"
+   ]
+  },
+  "UnityEngine.Font": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.GameObject": {
+   "game": false,
+   "refused": [
+    "SendMessage",
+    "SendMessageUpwards",
+    "BroadcastMessage"
+   ]
+  },
+  "UnityEngine.Gradient": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.GradientAlphaKey": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.GradientColorKey": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Graphics": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.ImageConversion": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Input": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Keyframe": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.LayerMask": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.LineRenderer": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Material": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.MaterialPropertyBlock": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Mathf": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Matrix4x4": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Mesh": {
+   "game": false,
+   "refused": [
+    "SetIndexBufferData",
+    "SetIndexBufferParams",
+    "SetSubMesh",
+    "SetSubMeshes",
+    "SetVertexBufferData",
+    "SetVertexBufferParams"
+   ]
+  },
+  "UnityEngine.MeshFilter": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.MeshRenderer": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.MonoBehaviour": {
+   "game": false,
+   "refused": [
+    "Invoke",
+    "InvokeRepeating",
+    "StartCoroutine",
+    "StartCoroutine_Auto"
+   ]
+  },
+  "UnityEngine.Motion": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Object": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.ParticleSystem": {
+   "game": false,
+   "refused": [
+    "SetTrails"
+   ]
+  },
+  "UnityEngine.ParticleSystemRenderer": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.QualitySettings": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Quaternion": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Random": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Rect": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.RectInt": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.RectOffset": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.RectTransform": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.RectTransformUtility": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.RenderTexture": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Renderer": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Resolution": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Resources": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.RuntimeAnimatorController": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.SceneManagement.Scene": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.SceneManagement.SceneManager": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Screen": {
+   "game": false,
+   "refused": [
+    "SetResolution"
+   ]
+  },
+  "UnityEngine.Shader": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Sprite": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.SpriteMask": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.SpriteRenderer": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.SystemInfo": {
+   "game": false,
+   "refused": [
+    "deviceName",
+    "deviceUniqueIdentifier"
+   ]
+  },
+  "UnityEngine.Texture": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Texture2D": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Time": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Touch": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Transform": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UICharInfo": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UILineInfo": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UIVertex": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Vector2": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Vector2Int": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Vector3": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Vector3Int": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Vector4": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Video.VideoClip": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.Video.VideoPlayer": {
+   "game": false,
+   "refused": [
+    "url"
+   ]
+  },
+  "UnityEngine.EventSystems.UIBehaviour": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.AspectRatioFitter": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.BaseMeshEffect": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Button": {
+   "game": false,
+   "refused": [
+    "OnPointerClick",
+    "OnSubmit",
+    "onClick"
+   ]
+  },
+  "UnityEngine.UI.CanvasScaler": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.ColorBlock": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.ContentSizeFitter": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Graphic": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.GraphicRaycaster": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.GridLayoutGroup": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.HorizontalLayoutGroup": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.HorizontalOrVerticalLayoutGroup": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Image": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.LayoutElement": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.LayoutGroup": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.LayoutRebuilder": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Mask": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.MaskableGraphic": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Outline": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.RawImage": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.RectMask2D": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.ScrollRect": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Scrollbar": {
+   "game": false,
+   "refused": [
+    "OnPointerDown",
+    "OnPointerUp"
+   ]
+  },
+  "UnityEngine.UI.Selectable": {
+   "game": false,
+   "refused": [
+    "OnDeselect",
+    "OnPointerDown",
+    "OnPointerUp",
+    "OnSelect",
+    "Select"
+   ]
+  },
+  "UnityEngine.UI.Shadow": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.Text": {
+   "game": false,
+   "refused": []
+  },
+  "UnityEngine.UI.VerticalLayoutGroup": {
+   "game": false,
+   "refused": []
+  },
+  "Lean.Gui.LeanBox": {
+   "game": false,
+   "refused": []
+  },
+  "Lean.Gui.LeanCircle": {
+   "game": false,
+   "refused": []
+  },
+  "Lean.Gui.LeanGuiSprite": {
+   "game": false,
+   "refused": []
+  },
+  "Lean.Gui.LeanLine": {
+   "game": false,
+   "refused": []
+  },
+  "Lean.Gui.LeanPoint": {
+   "game": false,
+   "refused": []
+  },
+  "Lean.Gui.LeanPolygon": {
+   "game": false,
+   "refused": []
+  },
+  "LeTai.Asset.TranslucentImage.TranslucentImage": {
+   "game": false,
+   "refused": []
+  },
+  "LeTai.Asset.TranslucentImage.TranslucentImageSource": {
+   "game": false,
+   "refused": []
+  },
+  "LeTai.TrueShadow.TrueShadow": {
+   "game": false,
+   "refused": []
+  }
+ }
+}
