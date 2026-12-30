@@ -15,7 +15,7 @@ Làm một lần, bằng trình duyệt trên máy tính hoặc điện thoại.
 
    | Mục | Giá trị |
    |---|---|
-   | Project name | `phigros-1v1` (phải đúng tên này) |
+   | Project name | `phigros-tournament` (phải đúng tên này) |
    | Production branch | `main` |
    | Root directory (trong Advanced / Build settings) | `server` |
    | Build command | để trống |
@@ -27,7 +27,7 @@ Từ đó, mỗi lần mã trên `main` đổi thì server tự cập nhật.
 
 ## 3. Lấy địa chỉ
 
-Trang của `phigros-1v1` hiện một địa chỉ dạng `https://phigros-1v1.<tên của bạn>.workers.dev`. Địa chỉ này không phải
+Trang của `phigros-tournament` hiện một địa chỉ dạng `https://phigros-tournament.<tên của bạn>.workers.dev`. Địa chỉ này không phải
 bí mật, nó nằm trong mã của mod.
 
 ## 4. Thử từ mạng của bạn
