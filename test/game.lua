@@ -1,0 +1,1008 @@
+-- a stand-in for Phigros++ as a mod in its sandbox sees it: the events, the timers, the popups and the pieces of
+-- phigrospp.ui with where they are on screen (written from Phigros++'s own code). what a mod may use is allowed.json's,
+-- anything else is an error naming it. game.mjs drives it through the functions of `bridge`, which take and give json
+
+local host, allowed, options = HOST, nil, nil
+local SLOPE, HEIGHT = 0.268, 1080 -- the slant measured from the game's screenshots, and the menus' height
+local BETWEEN, PAD = 16, 16
+
+-- json as the game's: an array is what has a [1], integers stay integers, null leaves its key out ------------------
+
+local json = {}
+local EMPTY = setmetatable({}, { __name = "json.list" })
+local ESCAPES = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+
+function json.list(t) return setmetatable(t or {}, EMPTY) end
+
+function json.decode(text)
+  local at = 1
+  local value
+  local function space() at = text:find("[^ \t\r\n]", at) or #text + 1 end
+  local function fail() error(("bad json at %d: %s"):format(at, text:sub(at, at + 20)), 0) end
+  local function str()
+    local parts = {}
+    at = at + 1
+    while true do
+      local stop = text:find('["\\]', at) or fail()
+      parts[#parts + 1] = text:sub(at, stop - 1)
+      if text:sub(stop, stop) == '"' then
+        at = stop + 1
+        return table.concat(parts)
+      end
+      local c = text:sub(stop + 1, stop + 1)
+      at = stop + 2
+      if c == "u" then
+        local code = tonumber(text:sub(at, at + 3), 16)
+        at = at + 4
+        if code >= 0xd800 and code < 0xdc00 then
+          code = 0x10000 + (code - 0xd800) * 0x400 + tonumber(text:sub(at + 2, at + 5), 16) - 0xdc00
+          at = at + 6
+        end
+        parts[#parts + 1] = utf8.char(code)
+      else
+        parts[#parts + 1] = ESCAPES[c] or fail()
+      end
+    end
+  end
+  function value()
+    space()
+    local c = text:sub(at, at)
+    if c == '"' then return str() end
+    if c == "{" or c == "[" then
+      local t, stop = c == "[" and json.list() or {}, c == "{" and "}" or "]"
+      at = at + 1
+      space()
+      if text:sub(at, at) == stop then
+        at = at + 1
+        return t
+      end
+      local i = 0
+      while true do
+        space()
+        local key
+        if c == "{" then
+          key = str()
+          space()
+          if text:sub(at, at) ~= ":" then fail() end
+          at = at + 1
+        else
+          i = i + 1
+          key = i
+        end
+        t[key] = value()
+        space()
+        local next = text:sub(at, at)
+        at = at + 1
+        if next == stop then return t end
+        if next ~= "," then fail() end
+      end
+    end
+    for word, meant in pairs({ ["true"] = true, ["false"] = false }) do
+      if text:sub(at, at + #word - 1) == word then
+        at = at + #word
+        return meant
+      end
+    end
+    if text:sub(at, at + 3) == "null" then
+      at = at + 4
+      return nil
+    end
+    local number = text:match("^-?%d+%.?%d*[eE]?[+-]?%d*", at) or fail()
+    at = at + #number
+    return math.tointeger(number) or tonumber(number)
+  end
+  local result = value()
+  space()
+  if at <= #text then fail() end
+  return result
+end
+
+local QUOTED = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
+
+function json.encode(value)
+  local kind = type(value)
+  if kind == "string" then
+    return '"' .. value:gsub('[%c"\\]', function(c) return QUOTED[c] or ("\\u%04x"):format(c:byte()) end) .. '"'
+  elseif kind == "number" then
+    if value ~= value or value == math.huge or value == -math.huge then error("not a json number", 0) end
+    return math.type(value) == "integer" and tostring(value) or ("%.17g"):format(value)
+  elseif kind == "boolean" then
+    return tostring(value)
+  elseif kind == "table" then
+    local parts = {}
+    if value[1] ~= nil or getmetatable(value) == EMPTY then
+      for i, v in ipairs(value) do parts[i] = json.encode(v) end
+      return "[" .. table.concat(parts, ",") .. "]"
+    end
+    for k, v in pairs(value) do parts[#parts + 1] = json.encode(tostring(k)) .. ":" .. json.encode(v) end
+    table.sort(parts)
+    return "{" .. table.concat(parts, ",") .. "}"
+  elseif value == nil then
+    return "null"
+  end
+  error("a " .. kind .. " isn't json", 0)
+end
+
+-- what the game knows ------------------------------------------------------------------------------------------------
+
+local G = { clock = 0, scene = "", events = {}, timers = {}, errors = {}, logs = {}, toasts = {}, popups = {},
+  asked = {}, played = {}, shared = {}, settings = {}, buttons = {}, shortcuts = {}, sockets = {}, requests = {},
+  canvases = {}, spinning = 0, pausing = true, fields = {}, coroutines = 0 }
+
+local function fault(err)
+  err = tostring(err) .. "\n" .. debug.traceback("", 2)
+  G.errors[#G.errors + 1] = err
+  return err
+end
+
+local function run(fn, ...) return xpcall(fn, fault, ...) end
+
+-- as a button's function does: it may wait
+local function flow(fn, ...)
+  local co = coroutine.create(fn)
+  local ok, err = coroutine.resume(co, ...)
+  if not ok then fault(debug.traceback(co, err)) end
+end
+
+local function waited(start)
+  local co = coroutine.running()
+  local early, came
+  start(function(...)
+    if coroutine.status(co) == "suspended" then
+      local ok, err = coroutine.resume(co, ...)
+      if not ok then fault(debug.traceback(co, err)) end
+    else
+      early, came = table.pack(...), true
+    end
+  end)
+  if came then return table.unpack(early, 1, early.n) end
+  return coroutine.yield()
+end
+
+local function emit(event, ...)
+  for _, fn in ipairs(G.events[event] or {}) do fn(...) end
+end
+
+-- the objects of the screen ------------------------------------------------------------------------------------------
+
+-- an object is a table, `raw` below, which a mod holds by three faces like Unity's: its transform (where it is, what's
+-- under it), its component (what it draws) and its GameObject
+local Face = { __metatable = false }
+local PARTS = { transform = "anchoredPosition sizeDelta rect parent SetAsLastSibling name",
+  gameObject = "SetActive name", component = "" }
+for which, list in pairs(PARTS) do
+  PARTS[which] = {}
+  for key in list:gmatch("%a+") do PARTS[which][key] = true end
+end
+local DEFAULTS = { raycastTarget = false, enabled = true, supportRichText = true }
+
+local function face(raw, which)
+  raw.faces[which] = raw.faces[which] or setmetatable({ raw = raw, which = which }, Face)
+  return raw.faces[which]
+end
+
+local function object(value) return type(value) == "table" and debug.getmetatable(value) == Face end
+
+-- what a piece is put in: the transform of an object alive
+local function under(t, name)
+  if not object(t) then error(name .. " has no parent", 0) end
+  local raw, which = rawget(t, "raw"), rawget(t, "which")
+  if which ~= "transform" then error(("%s goes in a transform, not a %s"):format(name, which), 0) end
+  if not raw.alive then error(("%s goes in %s, which was destroyed"):format(name, raw.name), 0) end
+  return raw
+end
+
+local function node(kind, name, parent, pos, size, pivot)
+  local raw = { kind = kind, name = name, parent = parent, pos = pos or { 0, 0 }, size = size or { 0, 0 },
+    pivot = pivot or { 0, 0 }, children = {}, props = {}, faces = {}, alive = true }
+  if parent then parent.children[#parent.children + 1] = raw end
+  return raw
+end
+
+local function vector(v) return { x = v[1], y = v[2] } end
+local function pair(v) return { v[1] or v.x or error("not a vector", 3), v[2] or v.y or error("not a vector", 3) } end
+
+local function part(t, key)
+  local raw, which = rawget(t, "raw"), rawget(t, "which")
+  if not raw.alive then error(("%s of %s, which was destroyed"):format(key, raw.name), 3) end
+  for each, keys in pairs(PARTS) do
+    if keys[key] and not PARTS[which][key] then
+      error(("%s is of %s's %s, not of its %s"):format(key, raw.name, each, which), 3)
+    end
+  end
+  return raw, which
+end
+
+local METHODS = {
+  SetActive = function(t, on) part(t, "SetActive").hidden = not on end,
+  SetAsLastSibling = function(t)
+    local raw = part(t, "SetAsLastSibling")
+    local siblings = raw.parent.children
+    for i, each in ipairs(siblings) do
+      if each == raw then
+        table.insert(siblings, table.remove(siblings, i))
+        break
+      end
+    end
+  end,
+}
+
+function Face.__index(t, key)
+  local raw, which = part(t, key)
+  if key == "transform" or key == "gameObject" then return face(raw, key) end
+  if METHODS[key] then return METHODS[key] end
+  if key == "name" then return raw.name end
+  if key == "parent" then return face(raw.parent, "transform") end
+  if key == "anchoredPosition" then return vector(raw.pos) end
+  if key == "sizeDelta" then return vector(raw.size) end
+  if key == "rect" then return { m_Width = raw.size[1], m_Height = raw.size[2], m_XMin = 0, m_YMin = 0 } end
+  if which == "component" then
+    if key == "preferredWidth" then return host.measure(raw.props.text or "", raw.props.fontSize) end
+    if raw.props[key] ~= nil then return raw.props[key] end
+    if DEFAULTS[key] ~= nil then return DEFAULTS[key] end
+  end
+  error(("the fake game has no %s on %s's %s"):format(tostring(key), raw.name, which), 2)
+end
+
+function Face.__newindex(t, key, value)
+  local raw, which = part(t, key)
+  if key == "anchoredPosition" then
+    raw.pos = pair(value)
+  elseif key == "sizeDelta" then
+    raw.size = pair(value)
+  elseif which ~= "component" then
+    error(("the fake game has no %s on %s's %s"):format(tostring(key), raw.name, which), 2)
+  else
+    if key == "text" and type(value) ~= "string" then error("a text takes a string, not " .. type(value), 2) end
+    if key == "color" and (type(value) ~= "table" or #value < 3) then error("not a colour", 2) end
+    raw.props[key] = value
+  end
+end
+
+local function alive(t) return object(t) and rawget(t, "raw").alive end
+
+local function remove(raw)
+  if not raw.alive then return end
+  for _, child in ipairs({ table.unpack(raw.children) }) do remove(child) end
+  local siblings = raw.parent and raw.parent.children or G.canvases
+  for i, each in ipairs(siblings) do
+    if each == raw then
+      table.remove(siblings, i)
+      break
+    end
+  end
+  raw.alive = false
+end
+
+local function destroy(t)
+  if t == nil then return end
+  if rawget(t, "which") ~= "gameObject" then error("destroy its gameObject", 0) end
+  remove(rawget(t, "raw"))
+end
+
+-- the bottom left corner of an object on screen, in units
+local function corner(raw)
+  local x, y = 0, 0
+  if raw.parent then x, y = corner(raw.parent) end
+  local up = raw.top and raw.parent.size[2] or 0 -- anchored to its parent's top
+  return x + raw.pos[1] - raw.pivot[1] * raw.size[1], y + up + raw.pos[2] - raw.pivot[2] * raw.size[2]
+end
+
+-- between the mod and the core, as Phigros++'s wall.lua: a mod's table goes in as a plain copy, the core's comes out as
+-- a copy, or to read only when it has functions. a function converts what it takes and gives -------------------------
+
+local inside, outside = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+local into, out
+
+local function each(convert, ...)
+  local values = table.pack(...)
+  for i = 1, values.n do values[i] = convert(values[i]) end
+  return table.unpack(values, 1, values.n)
+end
+
+local function copied(value, convert, back, seen)
+  seen = seen or {}
+  if not seen[value] then
+    local t = {}
+    seen[value], back[t] = t, value
+    for k, v in next, value do t[convert(k, seen)] = convert(v, seen) end
+  end
+  return seen[value]
+end
+
+function into(value, seen)
+  local kind = type(value)
+  if kind == "thread" then error("a coroutine isn't for the core", 0) end
+  if kind ~= "function" and kind ~= "table" or object(value) then return value end
+  if inside[value] then return inside[value] end
+  if kind == "table" then return copied(value, into, outside, seen) end
+  local function fn(...)
+    local function keep(ok, ...)
+      if ok then return ... end
+    end
+    return keep(run(function(...) return each(into, value(each(out, ...))) end, ...))
+  end
+  inside[value], outside[fn] = fn, value
+  return fn
+end
+
+local VIEW = { __metatable = false, __newindex = function() error("it's to read only", 2) end }
+
+function out(value, seen)
+  local kind = type(value)
+  if kind ~= "function" and kind ~= "table" or object(value) then return value end
+  if outside[value] then return outside[value] end
+  if kind == "function" then
+    local function guard(...)
+      local function settled(ok, ...)
+        if not ok then error(..., 0) end
+        return ...
+      end
+      return settled(pcall(function(...) return each(out, value(each(into, ...))) end, ...))
+    end
+    outside[value] = guard
+    return guard
+  end
+  for _, v in next, value do
+    if type(v) == "function" then
+      local view = setmetatable({}, VIEW)
+      inside[view], outside[value] = value, view
+      return view
+    end
+  end
+  return copied(value, out, {}, seen)
+end
+
+function VIEW.__index(view, key) return out(inside[view][key]) end
+function VIEW.__len(view) return #inside[view] end
+function VIEW.__pairs(view)
+  local value, key, found = inside[view], nil, nil
+  return function()
+    key, found = next(value, key)
+    return key, out(found)
+  end
+end
+
+-- phigrospp.ui -------------------------------------------------------------------------------------------------------
+
+local kit = { danger = { 0.9, 0.27, 0.33, 1 } }
+local C = { white = { 1, 1, 1, 1 }, dim = { 1, 1, 1, 0.5 }, faint = { 1, 1, 1, 0.08 }, dark = { 0.02, 0.13, 0.17, 1 },
+  gold = { 1, 0.82, 0.3, 1 }, green = { 0.6, 0.92, 0.55, 1 }, red = { 1, 0.5, 0.5, 1 }, EZ = { 0.29, 0.66, 0.29, 1 },
+  HD = { 0.23, 0.47, 0.75, 1 }, IN = { 0.77, 0.23, 0.2, 1 }, AT = { 0.29, 0.29, 0.32, 1 }, SP = { 0.45, 0.45, 0.45, 1 } }
+kit.colours = C
+
+local function needs(what, value, kind)
+  if type(value) ~= kind then error(("%s takes a %s, not a %s"):format(what, kind, type(value)), 0) end
+end
+
+function kit.colour(hex)
+  local colour = { 0, 0, 0, 1 }
+  for i = 2, #hex, 2 do colour[i // 2] = tonumber(hex:sub(i, i + 1), 16) / 255 end
+  return colour
+end
+function kit.slide(start, seconds)
+  local f = math.min(1, (G.clock - start) / (seconds or 0.3))
+  return f * f * (3 - 2 * f)
+end
+function kit.icon(name)
+  needs("ui.icon", name, "string")
+  if not name:find("^<svg") and not host.icon(name) then error("no icon is named " .. name, 0) end
+  -- the game reads an arc's numbers one by one, svg lets its two flags stick to the number after them
+  for numbers in name:find("^<svg") and name:gmatch("[aA]([%d%s.-]+)") or function() end do
+    local count = 0
+    for _ in numbers:gmatch("[-+]?%d*%.?%d+") do count = count + 1 end
+    if count % 7 ~= 0 then error("an arc of the icon needs its flags apart: " .. numbers, 0) end
+  end
+  return "icon:" .. name
+end
+function kit.menuFont() return "menu" end
+function kit.scoreFont()
+  if G.scene ~= "Level" then error("the score's font is only there in a song", 0) end
+  return "score"
+end
+
+function kit.place(parent, name, kind, pos, size, pivot)
+  return face(node(kind, name, under(parent, name), pos, size, pivot or { 0, 0.5 }), "component")
+end
+function kit.group(parent, name) return kit.place(parent, name, "group", nil, nil, { 0, 0 }).transform end
+function kit.rect(parent, name, pos, size, colour, pivot)
+  local n = kit.place(parent, name, "rect", pos, size, pivot)
+  n.color = colour
+  return n
+end
+function kit.text(parent, name, font, pos, size, fontSize, alignment, pivot)
+  local n = kit.place(parent, name, "text", pos, size, pivot)
+  n.font, n.fontSize, n.alignment, n.color, n.text = font, math.floor(fontSize), alignment, C.white, ""
+  return n
+end
+function kit.bar(parent, name, pos, size, colour)
+  local n = kit.place(parent, name, "bar", pos, size, { 0, 1 })
+  n.color = colour
+  return n
+end
+function kit.cover(parent, name, pos, size, id, level, sharp)
+  needs("ui.cover's song", id, "string")
+  local n = kit.bar(parent, name, pos, size, C.dark)
+  local raw = rawget(n, "raw")
+  raw.kind, raw.cover, raw.level, raw.sharp = "cover", id, level, sharp
+  return n
+end
+function kit.avatar(parent, name, pos, size, key)
+  local n = kit.rect(parent, name, pos, { size, size }, C.white)
+  local raw = rawget(n, "raw")
+  raw.kind, raw.avatar = "avatar", key
+  return n
+end
+function kit.spinner(parent, name, pos, size, colour)
+  local n = kit.rect(parent, name, pos, { size, size }, colour or C.white, { 0.5, 0.5 })
+  n.sprite = "icon:loader-circle"
+  return n
+end
+function kit.tappable(shape, fn)
+  needs("ui.tappable's function", fn, "function")
+  shape.raycastTarget = true
+  rawget(shape, "raw").tap = fn
+end
+function kit.player(parent, name, font, pos, size, player, ink, above)
+  ink = ink or C.white
+  kit.avatar(parent, name .. "-avatar", pos, size, player.avatar)
+  local left = pos[1] + size * 1.375
+  local function text(x, high, value)
+    local t = kit.text(parent, name .. "-text", font, { x, pos[2] }, { 0, 0 }, high, 3)
+    t.text, t.color = value, ink
+    return x + t.preferredWidth
+  end
+  local right = text(left, size * 0.625, player.name)
+  return text(right + size * 0.15, size * 0.47, ("#%04d"):format(player.number)) - pos[1]
+end
+function kit.list(parent, name, pos, size, width)
+  local view = kit.rect(parent, name, pos, size, { 0, 0, 0, 0 }, { 0, 0 })
+  local raw = rawget(view, "raw")
+  raw.clips = true
+  local content = node("group", "Content", raw)
+  local rows = node("group", "Rows", content, width and { (size[1] - width) / 2 + size[2] / 2 * SLOPE, -PAD })
+  content.top = true
+  return { transform = view.transform, content = face(content, "transform"), rows = face(rows, "transform"), width = width }
+end
+function kit.rows(parent, name, font, pos, size, o)
+  local width, high, step = o.width, o.height, o.height + BETWEEN
+  local list = kit.list(parent, name, pos, size, width)
+  local centre = size[2] / 2 - PAD
+  if not o.items then
+    kit.spinner(list.rows, name .. "-spinner", { width / 2 - centre * SLOPE, -centre }, 96)
+  else
+    for i, item in ipairs(o.items) do
+      local down = (i - 1) * step
+      local shape = kit.bar(list.rows, name .. "-row", { -down * SLOPE, -down }, { width, high }, C.faint)
+      o.row(shape.transform, item, width, shape)
+      if o.tap then kit.tappable(shape, function() o.tap(item) end) end
+    end
+    if #o.items == 0 then
+      local t = kit.text(list.rows, name .. "-text", font, { width / 2 - centre * SLOPE, -centre }, { 0, 0 }, 44, 4,
+        { 0.5, 0.5 })
+      t.text, t.color = o.empty, C.dim
+    end
+  end
+  return { transform = list.transform, reload = function() end }
+end
+function kit.field(parent, name, font, pos, size, o)
+  local area = kit.rect(parent, name, pos, size, { 1, 1, 1, 0.1 })
+  local raw = rawget(area, "raw")
+  raw.field, raw.value = o, o.value or ""
+  local shown = kit.text(area.transform, "Text", font, { 24, size[2] / 2 }, { size[1] - 48, size[2] }, o.size or 28, 3)
+  shown.text = raw.value ~= "" and raw.value or o.hint
+  raw.shown = shown
+  return area
+end
+
+function kit.overlay(name, order)
+  local canvas = node("overlay", name, nil, { 0, 0 }, { host.width(), HEIGHT })
+  canvas.props.sortingOrder = order
+  G.canvases[#G.canvases + 1] = canvas
+  return face(canvas, "gameObject")
+end
+function kit.screen(name, order)
+  local canvas = kit.overlay(name, order)
+  rawget(canvas, "raw").kind = "canvas"
+  return canvas.transform, host.width()
+end
+function kit.panel(canvas, name, closed, shade)
+  local raw = node("panel", name, under(canvas, name), { 0, 0 }, { host.width(), HEIGHT })
+  local root = face(raw, "transform")
+  local dark = kit.rect(root, name .. "-shade", { 0, 0 }, { host.width(), HEIGHT }, { 0, 0, 0, shade or 0.85 }, { 0, 0 })
+  dark.raycastTarget = true
+  local p = { transform = root }
+  function p.close()
+    remove(raw)
+    if closed then closed() end
+  end
+  return p
+end
+
+function kit.shortcut(icon, fn)
+  if G.scene ~= "ChapterSelector" then error("a shortcut is for the chapter screen", 0) end
+  G.shortcuts[#G.shortcuts + 1] = { icon = kit.icon(icon), fn = fn }
+end
+
+function kit.view(name)
+  local V = { height = HEIGHT, left = 60, top = HEIGHT - 66 }
+  local canvas, panel, parts, showing
+  function V.text(parent, pos, size, value, colour, alignment, pivot, box)
+    needs("a view's text", value, "string")
+    local t = kit.text(parent, name .. "-text", "menu", pos, { box or 0, box and size * 1.5 or 0 }, size, alignment or 3, pivot)
+    t.text, t.color, t.supportRichText = value, colour or C.white, false
+    if box then
+      while t.preferredWidth > box and #value > 0 do
+        value = value:sub(1, utf8.offset(value, -1) - 1)
+        t.text = value:gsub("%s+$", "") .. "..."
+      end
+    end
+    return t
+  end
+  function V.icon(parent, pos, size, icon, colour)
+    local image = kit.rect(parent, name .. "-icon", pos, { size, size }, colour or C.white)
+    image.sprite = kit.icon(icon)
+    return image
+  end
+  V.tappable = kit.tappable
+  function V.plate(parent, pos, size, colour, fontSize, label, ink)
+    local shape = kit.bar(parent, name .. "-plate", pos, size, colour)
+    V.text(shape.transform, { (size[1] - size[2] * SLOPE) / 2, size[2] / 2 }, fontSize, label, ink, 4, { 0.5, 0.5 })
+    return shape
+  end
+  function V.action(parent, pos, size, label, fn, lit)
+    local shape = V.plate(parent, pos, { size, 76 }, lit or C.faint, 32, label, lit and C.dark or fn and C.white or C.dim)
+    if fn then V.tappable(shape, fn) end
+    return shape
+  end
+  function V.player(parent, pos, size, player, ink, above)
+    return kit.player(parent, name .. "-player", "menu", pos, size, player, ink, above)
+  end
+  function V.field(parent, pos, size, o) return kit.field(parent, name .. "-field", "menu", pos, size, o) end
+  function V.rows(root, o)
+    local bottom = o.bottom or 30
+    o.width = o.width or math.floor(V.width * 0.7)
+    return kit.rows(root, name .. "-rows", "menu", { 0, bottom }, { V.width, V.top - 84 - bottom }, o)
+  end
+  function V.back(root, fn)
+    V.tappable(kit.rect(root, name .. "-back", { 20, V.top }, { 130, 110 }, { 0, 0, 0, 0 }), fn)
+    V.icon(root, { 37, V.top }, 56, "arrow-left")
+  end
+  function V.part(part, key, draw)
+    local p = parts[part]
+    if p and p.key == key then return end
+    if p then destroy(p.root.gameObject) end
+    local root = kit.group(panel.transform, ("%s-%s"):format(name, part))
+    parts[part] = { key = key, root = root }
+    draw(root)
+  end
+  function V.hide()
+    if panel and alive(panel.transform) then panel.close() end
+    panel = nil
+  end
+  function V.show(screen)
+    if panel and (showing ~= screen or not alive(panel.transform)) then V.hide() end
+    if panel then return end
+    if not alive(canvas) then canvas, V.width = kit.screen(name, 32000) end
+    panel = kit.panel(canvas, name, nil, 0.93)
+    showing, parts = screen, {}
+  end
+  function V.shown() return panel and alive(panel.transform) and showing or nil end
+  return V
+end
+
+-- a popup waits for a menu when it isn't asked for from a coroutine
+local function popup(o, answered)
+  G.popups[#G.popups + 1] = { options = o, answered = answered }
+end
+function kit.confirm(o)
+  needs("ui.confirm's title", o.title, "string")
+  local _, main = coroutine.running()
+  if main then
+    G.asked[#G.asked + 1] = o
+    return
+  end
+  return waited(function(back) popup(o, back) end)
+end
+function kit.close(...)
+  local top = table.remove(G.popups)
+  if top then top.answered(...) end
+end
+
+-- the globals of a mod -----------------------------------------------------------------------------------------------
+
+-- a table giving a mod what it's allowed, and an error naming what it isn't
+local function window(what, names, from)
+  local known = {}
+  for _, name in ipairs(names) do known[name] = true end
+  return setmetatable({}, {
+    __index = function(_, key)
+      if from[key] ~= nil then
+        if not known[key] then error(("%s.%s isn't for mods"):format(what, key), 2) end
+        return from[key]
+      end
+      if known[key] then error(("the fake game has no %s.%s yet"):format(what, key), 2) end
+      error(("%s.%s doesn't exist, or not for mods"):format(what, tostring(key)), 2)
+    end,
+    __newindex = function(_, key) error(("%s.%s isn't a mod's to change"):format(what, key), 2) end,
+  })
+end
+
+local function reaches(what)
+  local found = allowed.classes[what]
+  if not found then error(("CS.%s doesn't exist, or not for mods"):format(what), 3) end
+end
+
+local function classes()
+  local UE = {
+    Object = { Destroy = destroy, FindObjectOfType = function(class) return class end },
+    Screen = { height = HEIGHT, width = host.width() },
+  }
+  local function space(prefix, from)
+    return setmetatable({}, { __index = function(_, key)
+      if from[key] == nil then error(("the fake game has no CS.%s%s"):format(prefix, key), 2) end
+      reaches(prefix .. key)
+      return from[key]
+    end })
+  end
+  local unity = space("UnityEngine.", UE)
+  local top = space("", { SettingItemsManager = { InverseSlope = SLOPE }, SongSelector = "SongSelector",
+    ChapterSelector = "ChapterSelector" })
+  return setmetatable({}, { __index = function(_, key) return key == "UnityEngine" and unity or top[key] end })
+end
+
+local function timer(seconds, fn, period)
+  needs("a timer", seconds, "number")
+  local t = { at = G.clock + seconds, fn = fn, period = period }
+  G.timers[#G.timers + 1] = t
+  return function() t.dead = true end
+end
+
+local function data(path)
+  if path:sub(1, 5) ~= "data/" or path:find("%.%.") then error(path .. " isn't the mod's", 0) end
+  return path
+end
+
+local function reachable(url, scheme)
+  local name = url:match("^" .. scheme .. "://([%w.-]+)/")
+  if not name or not options.granted[name] then
+    error(("%s isn't %s://<a host its mod.json asks for>/..."):format(url, scheme), 0)
+  end
+  return url
+end
+
+local function leave(to)
+  local was = G.song
+  G.song, G.stats, G.pausing = nil, nil, true
+  if was then emit("leave") end
+  G.canvases, G.shortcuts = {}, {}
+  G.scene = to or "SongSelector"
+  emit("scene", G.scene)
+end
+
+local function globals()
+  local env = {}
+  local P, U = {}, {}
+  for key, value in pairs(kit) do U[key] = out(value) end
+  local api = {
+    on = function(event, fn)
+      if event == "me" then error("mods aren't told who plays", 0) end
+      G.events[event] = G.events[event] or {}
+      table.insert(G.events[event], fn)
+    end,
+    after = function(seconds, fn) return timer(seconds, fn) end,
+    every = function(seconds, fn) return timer(seconds, fn, seconds) end,
+    now = function() return G.clock end,
+    scene = function() return G.scene end,
+    toast = function(message, o)
+      G.toasts[#G.toasts + 1] = tostring(message)
+      return function() end
+    end,
+    playing = function() return G.song end,
+    stats = function() return G.stats end,
+    rks = function() return options.rks end,
+    appearance = function() return { avatar = options.avatar or "", background = "" } end,
+    songs = function() return options.songs end,
+    song = function(id)
+      for _, s in ipairs(options.songs) do
+        if s.id == id then return s end
+      end
+    end,
+    category = function() end,
+    setting = function(label, default, o)
+      local box = { value = default }
+      if options.settings and options.settings[label] ~= nil then box.value = options.settings[label] end
+      G.settings[label] = box
+      return function(value)
+        if value ~= nil then box.value = value end
+        return box.value
+      end
+    end,
+    button = function(label, fn, o) G.buttons[label] = fn end,
+  }
+  P.tag = function() return options.tag end
+  P.unlocked = function(id, level)
+    local s = api.song(id)
+    if not s or not s.charts[level] then return nil end
+    return not (options.locked and options.locked[id .. " " .. level])
+  end
+  P.share = function(text)
+    needs("share", text, "string")
+    G.shared[#G.shared + 1] = text
+  end
+  P.platform = "android"
+  P.version = "1.13.1"
+  P.system = function() return "Android 14" end
+  P.play = function(id, level, mods, seed)
+    local s = api.song(id)
+    if not s or not s.charts[level] then error("no song has this id and difficulty", 0) end
+    G.played[#G.played + 1] = { id = id, level = level, mods = mods or 0 }
+    if G.song then leave("SongSelector") end
+    G.loading = { at = G.clock + 1, song = { id = id, name = s.name, difficulty = level, level = "15", composer = s.composer,
+      mirror = false, notes = options.notes or 1000 } }
+  end
+  P.pausing = function(on)
+    if on ~= nil then G.pausing = on end
+    return G.pausing
+  end
+  P.leave = function(to) leave(to) end
+  P.root = "data"
+  P.dir = function() return "mod/" end
+  P.write = function(path, bytes) options.files[data(path)] = bytes end
+  P.read = function(path) return options.files[data(path)] or error("no file " .. path, 0) end
+  P.exists = function(path) return options.files[data(path)] ~= nil end
+  P.remove = function(path) options.files[data(path)] = nil end
+  P.fetch = function(method, url, body, done, timeout)
+    reachable(url, "https")
+    G.requests[#G.requests + 1] = done or error("the fake game's fetch takes a done", 0)
+    host.request(#G.requests, method, url, body or "")
+  end
+  P.socket = function(url, handlers)
+    reachable(url, "wss")
+    local s = { handlers = handlers, open = false, queue = {} }
+    G.sockets[#G.sockets + 1] = s
+    local id = #G.sockets
+    host.connect(id, url)
+    return {
+      send = function(text)
+        needs("a socket's send", text, "string")
+        if s.closed then return end
+        if s.open then host.send(id, text) else s.queue[#s.queue + 1] = text end
+      end,
+      close = function()
+        s.closed = true
+        host.hang(id)
+      end,
+    }
+  end
+  P.wait = function(start) return waited(start) end
+  for key, value in pairs(P) do P[key] = out(value) end
+  P.json, P.ui = json, window("phigrospp.ui", allowed.ui, U)
+
+  local lua = { _VERSION = _VERSION, _G = env, math = math, table = table, utf8 = utf8, coroutine = coroutine,
+    string = window("string", allowed.string, string), debug = { traceback = debug.traceback },
+    os = window("os", allowed.os, { clock = os.clock, date = function(f, t) return os.date(f, t or math.floor(options.epoch + G.clock)) end,
+      difftime = os.difftime, time = function() return math.floor(options.epoch + G.clock) end }),
+    CS = classes(), il2cpp = { alive = alive }, phigrospp = window("phigrospp", allowed.phigrospp, P),
+    setmetatable = function(t, meta)
+      if meta and rawget(meta, "__gc") then error("mods have no __gc", 2) end
+      return setmetatable(t, meta)
+    end,
+    getmetatable = function(value)
+      if type(value) ~= "table" then error("getmetatable is for tables", 2) end
+      return getmetatable(value)
+    end, collectgarbage = function() return collectgarbage("count") end,
+    print = function(...)
+      local parts = table.pack(...)
+      for i = 1, parts.n do parts[i] = tostring(parts[i]) end
+      G.logs[#G.logs + 1] = table.concat(parts, "\t")
+    end }
+  for _, name in ipairs(allowed.lua) do
+    if lua[name] == nil then lua[name] = _G[name] end
+  end
+  lua.HOST, lua.skin = nil, nil
+  local loaded = {}
+  function lua.require(module)
+    if loaded[module] == nil then
+      local file = module:gsub("%.", "/")
+      local source, name = host.file(file .. ".lua"), file .. ".lua"
+      if not source then source, name = host.file(file .. "/init.lua"), file .. "/init.lua" end
+      if not source then error(("the mod has no %s.lua"):format(module), 2) end
+      local result = assert(load(source, "@mod/" .. name, "t", env))(module, name)
+      loaded[module] = result == nil or result
+    end
+    return loaded[module]
+  end
+  for key, value in pairs(api) do lua[key] = out(value) end
+  return setmetatable(env, { __index = function(_, key)
+    if lua[key] ~= nil then return lua[key] end
+    error(("the global %s doesn't exist, or not for mods"):format(tostring(key)), 2)
+  end })
+end
+
+-- what game.mjs asks --------------------------------------------------------------------------------------------------
+
+local bridge = {}
+
+function bridge.start(o)
+  options, allowed = o.options, o.allowed
+  options.files = options.files or {}
+  local env = globals()
+  G.env = env
+  run(assert(load(host.file("init.lua"), "@mod/init.lua", "t", env)))
+end
+
+local function visible(visit)
+  local function walk(raw)
+    if raw.hidden then return end
+    visit(raw)
+    for _, child in ipairs(raw.children) do walk(child) end
+  end
+  local list = { table.unpack(G.canvases) }
+  table.sort(list, function(a, b) return a.props.sortingOrder < b.props.sortingOrder end)
+  for _, canvas in ipairs(list) do walk(canvas) end
+end
+
+-- a frame of the game
+function bridge.frame(o)
+  G.clock = G.clock + o.seconds
+  if G.loading and G.clock >= G.loading.at then
+    local next = G.loading
+    if not next.level then
+      leave("SongSelector")
+      if G.loading == next then next.level, next.at = true, G.clock + 1 end
+    else
+      G.loading, G.canvases, G.shortcuts, G.scene = nil, {}, {}, "Level"
+      emit("scene", "Level")
+      G.song, G.pausing = next.song, true
+      G.stats = { score = 0, accuracy = 100, combo = 0, maxcombo = 0, fc = true, ap = true, perfect = 0, good = 0, bad = 0,
+        miss = 0, early = 0, late = 0 }
+      emit("song", G.song)
+    end
+  end
+  if G.asked[1] and #G.popups == 0 and (G.scene == "ChapterSelector" or G.scene == "SongSelector") then
+    local o = table.remove(G.asked, 1)
+    popup(o, function(yes, text) if o.done then o.done(yes, text) end end)
+  end
+  for i = 1, #G.timers do
+    local t = G.timers[i]
+    if not t.dead and G.clock >= t.at then
+      if t.period then t.at = math.max(t.at + t.period, G.clock) else t.dead = true end
+      run(t.fn)
+    end
+  end
+  for i = #G.timers, 1, -1 do
+    if G.timers[i].dead then table.remove(G.timers, i) end
+  end
+  emit("update")
+end
+
+function bridge.emit(o) emit(o.event, table.unpack(o.args or {})) end
+function bridge.scene(o) leave(o.name) end
+
+function bridge.heard(o)
+  local s = G.sockets[o.id]
+  if s.closed then return end
+  if o.what == "open" then
+    s.open = true
+    run(s.handlers.open or function() end)
+    for _, text in ipairs(s.queue) do host.send(o.id, text) end
+    s.queue = {}
+  elseif o.what == "message" then
+    run(s.handlers.message or function() end, o.text, false)
+  else
+    s.closed = true
+    run(s.handlers.close or function() end)
+  end
+end
+
+function bridge.answered(o) run(G.requests[o.id], o.status, o.body) end
+
+function bridge.stats(o)
+  for key, value in pairs(o) do G.stats[key] = value end
+end
+
+function bridge.finish()
+  emit("finish", G.stats)
+  G.finished = true
+end
+
+function bridge.popup()
+  local top = G.popups[#G.popups]
+  if not top then return nil end
+  local o = top.options
+  return { title = o.title, message = o.message, yes = o.yes == nil and "OK" or o.yes, no = o.no == nil and "Cancel" or o.no,
+    input = o.input, value = o.value, danger = o.danger, count = #G.popups }
+end
+
+function bridge.answer(o)
+  local top = table.remove(G.popups) or error("no popup is open", 0)
+  top.answered(o.yes, o.text)
+end
+
+function bridge.button(o) flow(G.buttons[o.label] or error("no button is named " .. o.label, 0)) end
+function bridge.setting(o) G.settings[o.label].value = o.value end
+
+-- every text on screen, with what they're made of when asked
+function bridge.texts()
+  local found = json.list()
+  visible(function(raw)
+    if raw.kind == "text" and raw.props.text ~= "" then found[#found + 1] = raw.props.text end
+  end)
+  return found
+end
+
+function bridge.scan()
+  local found = json.list()
+  visible(function(raw)
+    local x, y = corner(raw)
+    local p = raw.props
+    found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = raw.size[1], h = raw.size[2], pivot = raw.pivot,
+      text = p.text, size = p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
+      avatar = raw.avatar, font = p.font, tap = raw.tap ~= nil, parent = raw.parent and raw.parent.name,
+      order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil, clips = raw.clips }
+  end)
+  return found
+end
+
+-- a tap in the middle of what's labelled: a text, an icon or a piece's name. it goes to what's tappable there and was
+-- made last, as on the phone
+function bridge.tap(o)
+  if #G.popups > 0 then error("a popup is over the screen", 0) end
+  local at, count = nil, 0
+  visible(function(raw)
+    local p = raw.props
+    if raw.kind == "text" and p.text == o.label or p.sprite == "icon:" .. o.label or raw.name == o.label then
+      count = count + 1
+      if count == (o.nth or 1) then
+        local x, y = corner(raw)
+        local wide = raw.kind == "text" and raw.size[1] == 0 and host.measure(p.text, p.fontSize) or 0
+        local side = p.alignment and p.alignment % 3 or 0 -- left, centre, right
+        at = { x + raw.size[1] / 2 + wide * (0.5 - side / 2), y + raw.size[2] / 2 }
+      end
+    end
+  end)
+  if not at then
+    -- the chapter screen's icons are under the mod's screens, by the class lucide gives its icons
+    for _, each in ipairs(#G.canvases == 0 and G.shortcuts or {}) do
+      if each.icon == "icon:" .. o.label or each.icon:find("lucide-" .. o.label .. '"', 1, true) then
+        flow(each.fn)
+        return true
+      end
+    end
+    error(("nothing on screen is %q"):format(o.label), 0)
+  end
+  local hit
+  visible(function(raw)
+    if not raw.props.raycastTarget then return end
+    local x, y = corner(raw)
+    local lean = (raw.kind == "bar" or raw.kind == "cover") and (y + raw.size[2] - at[2]) * SLOPE or 0
+    if at[1] >= x - lean and at[1] <= x - lean + raw.size[1] and at[2] >= y and at[2] <= y + raw.size[2] then hit = raw end
+  end)
+  if not hit or not hit.tap then return false end
+  flow(hit.tap)
+  return true
+end
+
+function bridge.type(o)
+  local found
+  visible(function(raw) if raw.field and raw.field.hint == o.hint then found = raw end end)
+  if not found then error("no text box says " .. o.hint, 0) end
+  local text = o.text
+  if found.field.limit then text = text:sub(1, (utf8.offset(text, found.field.limit + 1) or #text + 1) - 1) end
+  found.value, found.shown.text = text, text ~= "" and text or found.field.hint
+  if found.field.done then flow(found.field.done, text) end
+end
+
+function bridge.lua(o)
+  local fn = assert(load(o.code, "@test", "t", setmetatable({}, { __index = G.env })))
+  return { value = fn() }
+end
+
+function bridge.state()
+  return { clock = G.clock, scene = G.scene, played = json.list(G.played), toasts = json.list(G.toasts), shared = json.list(G.shared),
+    errors = json.list(G.errors), logs = json.list(G.logs), pausing = G.pausing, song = G.song, files = options.files,
+    loading = G.loading ~= nil }
+end
+
+function CALL(name, text) return json.encode(bridge[name](json.decode(text))) end

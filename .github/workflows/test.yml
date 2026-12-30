@@ -1,9 +1,13 @@
 name: Test
+
 on:
   push:
   pull_request:
+  workflow_call:
+
 permissions:
   contents: read
+
 jobs:
   server:
     runs-on: ubuntu-latest
@@ -21,3 +25,23 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+
+  # the mod's Lua in a stand-in for the game, against the real server
+  mod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            test/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm ci
+        working-directory: test
+      - run: npm test
+        working-directory: test
