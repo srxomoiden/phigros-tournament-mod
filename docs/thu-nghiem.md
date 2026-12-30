@@ -1,7 +1,7 @@
 # Thử bản alpha trên máy thật
 
 Mọi thứ dưới đây đã chạy đúng với một game giả và server thật trên máy tính. Trên điện thoại, bản `v0.1.0-alpha.1` đã đấu
-trọn một trận 3 bài với máy; các mục đã chắc chắn chạy được thì đánh dấu sẵn.
+trọn một trận 3 bài với máy và một trận 3 bài giữa hai người; các mục đã chắc chắn chạy được thì đánh dấu sẵn.
 Đánh dấu từng mục, chỗ nào sai thì chụp màn hình và gửi log (xem cuối trang).
 
 ## Trước khi thử

@@ -79,7 +79,8 @@ reviewed and asks to let it reach its server: agree to both.
 - [x] Bản alpha đầu tiên, `v0.1.0-alpha.1`
 - [ ] Thử trên điện thoại thật theo [danh sách](docs/thu-nghiem.md)
   - [x] Trọn một trận 3 bài với máy
-  - [ ] Hai người, hai mạng khác nhau
+  - [x] Trọn một trận 3 bài giữa hai người
+  - [ ] Trận 5 bài, rớt mạng, thoát giữa bài, tắt game rồi mở lại
 
 ## Tài liệu
 
