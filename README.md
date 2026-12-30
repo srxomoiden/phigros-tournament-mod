@@ -50,7 +50,8 @@ room's range, and your picks and scores in a match. A room is erased when it clo
 ## Install
 
 Open `phigrospp://install/srxomoiden/phigros-tournament-mod` on the phone, or copy this page's link and use **Install
-from GitHub** in the Mods tab. The first release isn't out yet.
+from GitHub** in the Mods tab. Phigros++ says that the mod hasn't been
+reviewed and asks to let it reach its server: agree to both.
 
 ---
 
@@ -75,7 +76,8 @@ from GitHub** in the Mods tab. The first release isn't out yet.
   - [x] Điểm hai bên khi đang đánh, cài đặt, và trận trọn vẹn giữa hai bản mod qua server thật
   - [x] [Danh sách thử trên máy thật](docs/thu-nghiem.md)
   - [x] Rà soát độc lập và sửa các lỗi tìm được
-- [ ] Bản alpha đầu tiên
+- [x] Bản alpha đầu tiên, `v0.1.0-alpha.1`
+- [ ] Thử trên điện thoại thật theo [danh sách](docs/thu-nghiem.md)
 
 ## Tài liệu
 
