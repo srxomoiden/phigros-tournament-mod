@@ -1,7 +1,7 @@
 {
   "permissions": {
     "network": {
-      "hosts": ["phigros-1v1.example.workers.dev"],
+      "hosts": ["phigros-tournament.example.workers.dev"],
       "why": "Finds rooms and plays 1v1 matches: your name, avatar, RKS, song list and results in a match go through it"
     }
   }
