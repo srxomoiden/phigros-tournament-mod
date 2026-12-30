@@ -41,12 +41,14 @@ describe("the countdown to a song", () => {
   test("isn't started again by what the server says meanwhile", async () => {
     const { g, bob } = await counted(await chosen({}, { speed: 5 }));
     const { left } = g.state;
+    const at = () => hearts(g)[0].time;
+    await until(() => at() > 0.2, { what: "the heartbeat" });
     for (const state of [{ status: ["starting", "playing"] }, { status: ["starting", "starting"] }, { status: ["starting", "playing"] }]) {
-      const at = hearts(g)[0].time;
+      const times = [at()];
       told(g, bob, { ...state, left });
-      await sleep(30);
+      await until(() => times.push(at()) && times.at(-1) > times[0] + 0.2, { what: "the heartbeat going on" });
+      expect(times).toEqual(times.toSorted((a, b) => a - b));
       expect(hearts(g)).toHaveLength(1);
-      expect(hearts(g)[0].time).toBeGreaterThan(at);
     }
     await until(() => g.played.length);
     await sleep(100);
