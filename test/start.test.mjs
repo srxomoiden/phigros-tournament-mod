@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { boot } from "./game.mjs";
 
 const FRAME = 1 / 30;
+const PLAY = `phigrospp.play("Song.Two.0", "IN", 0)`;
 const games = [];
 /** a menu where the countdown waits */
 async function menu(options = {}) {
@@ -127,8 +128,6 @@ describe("the countdown", () => {
 });
 
 describe("the black goes", () => {
-  const PLAY = `phigrospp.play("Song.Two.0", "IN", 0)`;
-
   test("as the game's loading screen shows, in 0.75 s, and leaves nothing", async () => {
     const g = await menu({ loading: 4 });
     g.count(PLAY);
@@ -228,6 +227,63 @@ describe("the heartbeat", () => {
     expect(music(g).volume).toBe(0.5);
   });
 
+  test("leaves the music to the game once the song is asked for", async () => {
+    const g = await menu({ music: 0.5, scene: "SongSelector", listed: true, loading: 6 });
+    g.count(PLAY);
+    run(g, 4.7);
+    let seen = 0;
+    while (!g.song) {
+      g.tick(FRAME);
+      if (!music(g)) continue;
+      expect(music(g).volume).toBe(0);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(80); // the list's own music, with its loading screen in front of it for 3 seconds
+  });
+
+  test("gives back the music that outlives its scene, once it's stopped", async () => {
+    for (const [stops, volume] of [[true, 0.6], [false, 0]]) {
+      const g = await menu({ music: false, loading: 4 });
+      g.lua(`local UE = CS.UnityEngine
+        local go = phigrospp.ui.screen("theme", 1).gameObject
+        UE.Object.DontDestroyOnLoad(go)
+        did.theme = go:AddComponent(UE.AudioSource)
+        local clip = UE.AudioClip.Create("theme", 1000, 1, 10, false)
+        local samples = {}
+        for i = 1, 1000 do samples[i] = 0 end
+        clip:SetData(samples, 0)
+        did.theme.clip, did.theme.volume = clip, 0.6
+        did.theme:Play()`);
+      g.count(PLAY + (stops ? " did.theme:Stop()" : ""));
+      expect(heart(g).volume).toBe(0.6);
+      while (!g.song) g.tick(FRAME);
+      g.tick(FRAME);
+      expect(g.sounds.find((s) => s.name === "theme").volume).toBe(volume);
+    }
+  });
+
+  test("follows a volume changed since the last one", async () => {
+    const g = await counting({ music: 0.5 });
+    run(g, 2);
+    g.lua("start.cancel()");
+    run(g, 0.5);
+    g.lua(`CS.UnityEngine.Object.FindObjectsOfType(CS.UnityEngine.AudioSource)[0].volume = 0.2`);
+    g.count();
+    expect(heart(g).volume).toBe(0.2);
+    run(g, 1);
+    g.lua("start.cancel()");
+    run(g, 0.5);
+    expect(music(g).volume).toBe(0.2);
+  });
+
+  test("gives the music back when no song came", async () => {
+    const g = await counting({ music: 0.5 });
+    run(g, 12);
+    expect(music(g).volume).toBe(0);
+    run(g, 1.5);
+    expect(music(g).volume).toBe(0.5);
+  });
+
   test.each([["a file that can't be read", { sound: "bad" }], ["a sound that never moves", { sound: "stuck" }], ["no sound yet", { prepare: false }]])(
     "isn't waited for: %s", async (_, options) => {
       const g = await counting(options);
@@ -276,6 +332,17 @@ describe("whatever happens, the song starts", () => {
     expect(Math.abs(at - 4.6)).toBeLessThan(0.1);
     run(g, 9);
     expect(canvases(g)).toEqual([]);
+    g.forgive();
+  });
+
+  test("a canvas that's gone with its scene doesn't stop who cancels it", async () => {
+    const g = await menu({ gone: "DontDestroyOnLoad", loading: 4, reduced: true });
+    g.count(PLAY);
+    run(g, 6.8);
+    expect(canvases(g)).toEqual([]);
+    expect(() => g.lua("start.cancel()")).not.toThrow();
+    run(g, 0.5);
+    expect(g.counting).toBe(false);
     g.forgive();
   });
 

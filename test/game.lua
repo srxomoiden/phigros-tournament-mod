@@ -871,7 +871,8 @@ local function globals()
     if not s or not s.charts[level] then error("no song has this id and difficulty", 0) end
     G.played[#G.played + 1] = { id = id, level = level, mods = mods or 0 }
     if G.song then leave("SongSelector") end
-    G.loading = { at = G.clock + options.loading / 2, song = { id = id, name = s.name, difficulty = level, level = "15", composer = s.composer,
+    -- a song of the open list starts from it, any other loads its list first
+    G.loading = { level = G.scene == "SongSelector" and options.listed, at = G.clock + options.loading / 2, song = { id = id, name = s.name, difficulty = level, level = "15", composer = s.composer,
       mirror = false, notes = options.notes or 1000 } }
   end
   P.pausing = function(on)

@@ -51,6 +51,7 @@ Một trận với máy là thử được gần hết. Hai người dùng hai b
 - [ ] Cả hai bấm **Ready**: nút đổi thành dòng "You're both ready", rồi 3, 2, 1 hiện lên và màn hình tối dần
 - [ ] Mỗi số hiện đúng lúc nghe nhịp tim. Nếu lệch, ghi lại số tới trước hay tiếng tới trước
 - [ ] Sau số 1 màn hình đen hẳn, rồi màn tải của game hiện dần lên, không giật và không nháy màn nào khác
+- [ ] Nhạc menu nhỏ dần rồi tắt hẳn khi màn hình đen, không bật lên lại lúc đen hay ở màn tải. Hết bài, quay về menu thì nhạc to như cũ
 - [ ] Đen quá 8 giây mà chưa thấy màn tải thì ghi lại
 - [ ] Bật **Reduce load times** của Phigros++ rồi thử lại: từ đen vào thẳng bài
 - [ ] Tắt nhạc nền trong cài đặt của game: tiếng tim cũng tắt. Bật lại thì có tiếng, to vừa phải so với nhạc

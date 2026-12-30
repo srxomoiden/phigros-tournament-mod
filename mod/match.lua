@@ -35,8 +35,9 @@ local session
 local received -- when the state came
 local resuming, multiplayer = false, false -- whether back to an older match, whether in a room of the game's multiplayer
 local chosen, told -- the turn answered, the range whose charts were told
--- the song of the match: { attempt, id, level, itself = whether nobody waited for it, asked = when it was to start, started, on = it's on screen, result, quit, paused = seconds, since = when
--- it was paused, notes = those judged as last told }
+-- the song of the match: { attempt, id, level, itself = whether it's time being up that starts it, asked = when it was to
+-- start, started, on = it's on screen, result, quit, paused = seconds, since = when it was paused, notes = those judged as
+-- last told }
 local play
 local ending = false -- whether the song on screen was played to its end, which the game still has to save and show
 local note -- a toast for the next menu, one doesn't outlive the song

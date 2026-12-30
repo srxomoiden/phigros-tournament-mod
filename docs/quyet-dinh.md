@@ -21,6 +21,7 @@ Kế hoạch và thiết kế không nói tới các điểm dưới đây, ho�
 | Đếm ngược chiếm 4,6 giây trong 20 giây mà server cho để vào bài. Còn dưới 15 giây thì bỏ đếm, vào bài ngay | Máy tải bài chậm dễ bị tính là thoát hơn trước. Nhật ký ghi số giây để biết |
 | Đang chơi bài riêng, hoặc vừa mở lại game giữa lúc vào bài, thì không đếm | Người đó vào bài mà không nghe đếm |
 | Tiếng tim to bằng nguồn nhạc to nhất của menu, tắt nhạc thì tắt theo | Người tắt nhạc nhưng muốn nghe đếm thì không nghe được |
+| Từ lúc màn hình đen, nhạc menu để game tự lo. Mod chỉ trả độ to cũ khi hủy đếm, hoặc khi bài đã vào và nhạc đó đã dừng | Có thể nghe nhạc bật lên thoáng qua lúc đen, hoặc nhạc menu im sau bài |
 | Không thấy màn tải sau 8 giây thì màn đen tự mờ đi | Trên máy rất chậm có thể thấy thoáng qua cảnh game đang đổi |
 
 ## Phải thử mới biết

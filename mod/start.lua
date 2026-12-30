@@ -23,9 +23,10 @@ local start = {}
 local clip, asked -- the heartbeat, whether its file was read
 -- the countdown going on: { go = starts the song, begun and wall = when it began by the game's clock and the phone's,
 -- t = the seconds of it shown, dark = 0 to 1, black = whether a frame was all black, went = when go was called, leaving
--- and over = since when and in how long the black goes, from = how dark it was, and what it's made of: root, shade,
--- number, plate, middle, rings, sound, music = the menus' sources with how loud they were }
+-- and over = since when and in how long the black goes, back = whether it's to the menu there was, from = how dark it was,
+-- and what it's made of: root, shade, number, plate, middle, rings, sound, loud = how loud the music was }
 local run
+local music = {} -- the menus' sources turned down, with how loud each was
 
 local function part(t, from, to) return math.max(0, math.min(1, (t - from) / (to - from))) end
 local function ease(f, power) return 1 - (1 - f) ^ power end
@@ -72,12 +73,11 @@ local build = {
     c.group, c.plate, c.number = group, plate, number
   end,
   function(c)
-    c.music = {}
     local found, loudest = UE.Object.FindObjectsOfType(UE.AudioSource), nil
     for i = 0, #found - 1 do
       local source = found[i]
       if source.isPlaying then
-        c.music[#c.music + 1] = { source = source, volume = source.volume }
+        music[#music + 1] = { source = source, volume = source.volume }
         loudest = math.max(loudest or 0, source.volume)
       end
     end
@@ -101,9 +101,19 @@ local hush = log.guard(function(c)
 end)
 
 -- how loud the menus' music is, by how much light is left
-local fade = log.guard(function(c, light)
-  for _, m in ipairs(c.music or {}) do
+local fade = log.guard(function(light)
+  for _, m in ipairs(music) do
     if il2cpp.alive(m.source) then m.source.volume = m.volume * light end
+  end
+end)
+
+-- in a level, whose menu is gone: what's left of its music is as loud as ever for the next one. not what still plays,
+-- which the game silenced for the song
+local release = log.guard(function()
+  local all = music
+  music = {}
+  for _, m in ipairs(all) do
+    if il2cpp.alive(m.source) and not m.source.isPlaying then m.source.volume = m.volume end
   end
 end)
 
@@ -111,9 +121,13 @@ local darken = log.guard(function(c)
   if c.shade then c.shade.color = { 0, 0, 0, c.dark } end
 end)
 
+local untouch = log.guard(function(c)
+  if c.shade then c.shade.raycastTarget = false end
+end)
+
 local close = log.guard(function(c)
   run = nil
-  fade(c, 1)
+  if c.back then music = {} end -- all of it is as it was, and the player's to change
   hush(c)
   if c.root then UE.Object.Destroy(c.root.gameObject) end
 end)
@@ -151,7 +165,8 @@ end)
 
 local function draw(c)
   darken(c)
-  fade(c, 1 - c.dark)
+  -- with the song on its way the music is the game's to end, as it does without a countdown
+  if not c.leaving or c.back then fade(1 - c.dark) end
   beat(c)
 end
 
@@ -179,9 +194,9 @@ local function loading()
   return ok and shows == true
 end
 
-local function leave(c, over)
-  c.leaving, c.over, c.from = now(), over, c.dark
-  if c.shade then c.shade.raycastTarget = false end
+local function leave(c, over, back)
+  c.leaving, c.over, c.from, c.back = now(), over, c.dark, back
+  untouch(c)
 end
 
 on("update", log.guard(function()
@@ -198,7 +213,7 @@ on("update", log.guard(function()
       leave(c, SHOW)
     elseif clock(c) - c.went >= STUCK then
       log("no loading screen in %d s", STUCK)
-      leave(c, SHOW)
+      leave(c, SHOW, true)
     end
   elseif c.black then
     c.went = clock(c)
@@ -216,7 +231,9 @@ on("update", log.guard(function()
 end))
 
 on("song", log.guard(function()
-  if run and run.went and not run.leaving then leave(run, SHOW) end
+  if run and not run.went and not run.leaving then return end -- one of the player's own, under the countdown
+  if run and not run.leaving then leave(run, SHOW) end
+  release()
 end))
 
 -- what a match does ----------------------------------------------------------------------------------------------------------
@@ -242,6 +259,8 @@ end
 -- counts down, then runs go once, with the screen black
 function start.count(go)
   if run then close(run) end
+  fade(1)
+  music = {}
   run = { go = go, begun = now(), wall = os.time(), t = 0, dark = 0 }
   for _, make in ipairs(build) do make(run) end
 end
@@ -253,7 +272,7 @@ function start.counting() return run ~= nil and not run.black and not run.leavin
 function start.cancel()
   if not run or run.leaving then return end
   hush(run)
-  leave(run, BACK)
+  leave(run, BACK, true)
 end
 
 return start
