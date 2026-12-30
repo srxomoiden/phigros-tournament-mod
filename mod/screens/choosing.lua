@@ -52,7 +52,7 @@ end
 
 local function card(V, root, x, wide, c, s, tap)
   local edge = parts.bar(root, x, TOP, wide, HIGH, EDGES[c.state])
-  V.tappable(edge, tap)
+  parts.tappable(V, root, x, TOP, wide, HIGH, tap)
   local cover = parts.cover(root, x + 5, TOP + 7, wide - 14, HIGH - 14, c, true)
   local across = wide - 14 + parts.lean(HIGH)
   -- the bottom gets darker for the texts

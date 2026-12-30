@@ -998,6 +998,19 @@ function bridge.scan()
   return found
 end
 
+-- a finger lands on the rectangle of a piece, whatever is drawn in it: a slanted one hangs out of its own
+local function touched(x, y)
+  local hit
+  visible(function(raw)
+    if not raw.props.raycastTarget then return end
+    local left, low = corner(raw)
+    if x >= left and x <= left + raw.size[1] and y >= low and y <= low + raw.size[2] then hit = raw end
+  end)
+  if not hit or not hit.tap then return false end
+  flow(hit.tap)
+  return true
+end
+
 -- a tap in the middle of what's labelled: a text, an icon or a piece's name. it goes to what's tappable there and was
 -- made last, as on the phone
 function bridge.tap(o)
@@ -1025,17 +1038,10 @@ function bridge.tap(o)
     end
     error(("nothing on screen is %q"):format(o.label), 0)
   end
-  local hit
-  visible(function(raw)
-    if not raw.props.raycastTarget then return end
-    local x, y = corner(raw)
-    local lean = (raw.kind == "bar" or raw.kind == "cover") and (y + raw.size[2] - at[2]) * SLOPE or 0
-    if at[1] >= x - lean and at[1] <= x - lean + raw.size[1] and at[2] >= y and at[2] <= y + raw.size[2] then hit = raw end
-  end)
-  if not hit or not hit.tap then return false end
-  flow(hit.tap)
-  return true
+  return touched(at[1], at[2])
 end
+
+function bridge.touch(o) return touched(o.x, o.y) end
 
 function bridge.type(o)
   local found

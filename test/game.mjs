@@ -137,6 +137,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
     lua: (code) => call("lua", { code }).value,
     tap: (label, nth) => call("tap", { label, nth }),
+    /** a finger at a place, from the bottom left */
+    touch: (x, y) => call("touch", { x, y }),
     type: (hint, text) => call("type", { hint, text }),
     texts: () => call("texts"),
     /** every piece on screen with where it is, for render.mjs */

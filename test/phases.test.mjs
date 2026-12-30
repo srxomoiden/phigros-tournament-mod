@@ -28,6 +28,13 @@ describe("the waiting room", () => {
     expect(g.said[1]).toEqual({ t: "ready", ready: false });
   });
 
+  test("keeps VS over both players", async () => {
+    const g = await scene("waiting");
+    g.tell(state("waiting", { players: [{ ...LUMI, told: true }, { ...KAITO, ready: false, told: true }] }));
+    const drawn = g.scan(), last = drawn.findLastIndex((p) => p.text === "Kaito_Mochi");
+    expect(drawn.findIndex((p) => p.text === "VS")).toBeGreaterThan(last);
+  });
+
   test("invites with the code and a link", async () => {
     const g = await scene("alone");
     has(g, "Waiting for a player");
@@ -100,6 +107,26 @@ describe("picks and bans", () => {
     press(g, "Pick", 3);
     g.tap("Pick", 3); // a second tap does nothing
     expect(g.said).toEqual([{ t: "choose", turn: 1, card: 5 }]);
+  });
+
+  test("take a finger anywhere on a slanted card, and none beside it", async () => {
+    for (const songs of [3, 5]) {
+      const g = await stage();
+      g.tell(state("choosing", { songs, left: 30_000 }));
+      const cards = g.scan().filter((p) => p.cover);
+      expect(cards).toHaveLength(songs === 3 ? 5 : 7);
+      const lit = () => g.scan().filter((p) => p.name === "phigros-1v1-bar" && p.h > 500).map((p) => p.colour[3] === 1);
+      for (const [i, { x, y, w, h }] of cards.entries()) {
+        for (const up of [0.03, 0.3, 0.5, 0.75, 0.97]) {
+          for (const along of [0.08, 0.5, 0.92]) {
+            const lean = (1 - up) * h * 0.268;
+            g.touch(x + along * w - lean, y + up * h);
+            g.tick(0.1);
+            expect(lit(), `${along}, ${up} of card ${i + 1}`).toEqual(cards.map((_, j) => j === i));
+          }
+        }
+      }
+    }
   });
 
   test("leave what's taken alone, and forget the choice of an older turn", async () => {

@@ -60,15 +60,16 @@ function waiting.draw(V, ctx)
   end)
   parts.line(V, match)
 
-  for i = 1, 2 do
-    local p = s.players[i]
-    V.part("seat" .. i, p and ("%s %s %s %s %s %s"):format(p.name, p.number, p.avatar, p.rks, p.ready, p.here) or "", function(root)
-      seat(V, root, aside + (i == 1 and 195 or 1035), p, i == s.you, i == 1)
-    end)
+  local key = ""
+  for _, p in ipairs(s.players) do
+    key = key .. (p and ("%s %s %s %s %s %s\n"):format(p.name, p.number, p.avatar, p.rks, p.ready, p.here) or "\n")
   end
+  V.part("seats", key, function(root)
+    for i, p in ipairs(s.players) do seat(V, root, aside + (i == 1 and 195 or 1035), p, i == s.you, i == 1) end
+    V.plate(root, at(aside + 925, 328), { 100, 84 }, C.white, 44, "VS", parts.BLACK)
+  end)
   local known = s.players[1] and s.players[2] and s.players[1].told and s.players[2].told
   V.part("rules", ("%s %s %s"):format(range, s.songs, known and s.charts), function(root)
-    V.plate(root, at(aside + 925, 328), { 100, 84 }, C.white, 44, "VS", parts.BLACK)
     parts.bar(root, aside + 170, 640, 1660, 108, { 1, 1, 1, 0.1 })
     parts.bar(root, aside + 170, 640, 850, 108, C.white)
     for i, stat in ipairs({ { range, "Constant" }, { tostring(s.songs), "Songs" }, { known and tostring(s.charts) or "-", "Charts you both have" } }) do

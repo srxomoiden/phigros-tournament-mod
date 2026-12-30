@@ -16,6 +16,17 @@ function parts.bar(root, x, y, width, height, colour)
   return ui.bar(root, "phigros-1v1-bar", at(x, y), { width, height }, colour)
 end
 
+-- takes the taps of a high slanted piece. the game only looks for a finger in a piece's rectangle, which a slanted one
+-- hangs out of at the bottom: rectangles further left one under another follow it
+function parts.tappable(V, root, x, y, width, height, fn)
+  local count = math.ceil(height / 74)
+  local each = height / count
+  for i = 1, count do
+    V.tappable(ui.rect(root, "phigros-1v1-tap", at(x - parts.lean((i - 0.5) * each), y + (i - 1) * each), { width, each }, { 0, 0, 0, 0 },
+      { 0, 1 }), fn)
+  end
+end
+
 -- the back arrow and the title, whose right end it gives
 function parts.top(V, root, title, back, width)
   V.back(root, back)
@@ -53,7 +64,7 @@ function parts.choice(V, root, x, y, width, title, note, on, fn)
   local middle = (width - parts.lean(132)) / 2
   V.text(shape.transform, { middle, 83 }, 38, title, on and { 0, 0, 0, 1 } or C.white, 4, { 0.5, 0.5 })
   V.text(shape.transform, { middle, 42 }, 25, note, on and { 0, 0, 0, 0.7 } or C.dim, 4, { 0.5, 0.5 })
-  V.tappable(shape, fn)
+  parts.tappable(V, root, x, y, width, 132, fn)
 end
 
 -- a number between - and +, typed after a tap on it

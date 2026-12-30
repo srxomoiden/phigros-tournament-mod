@@ -21,7 +21,7 @@ local function big(V, root, x, wide, icon, label, fn)
   local ink, middle = fn and parts.BLACK or C.dim, (wide - parts.lean(144)) / 2
   phigrospp.ui.rect(shape.transform, "phigros-1v1-icon", { middle, 90 }, { 60, 60 }, ink, { 0.5, 0.5 }).sprite = phigrospp.ui.icon(icon)
   V.text(shape.transform, { middle, 38 }, 26, label, ink, 4, { 0.5, 0.5 })
-  if fn then V.tappable(shape, fn) end
+  if fn then parts.tappable(V, root, x, 870, wide, 144, fn) end
 end
 
 function result.draw(V, ctx)
