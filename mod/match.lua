@@ -35,6 +35,7 @@ local chosen, told -- the turn answered, the range whose charts were told
 -- the song of the match: { attempt, id, level, started, on = it's on screen, result, quit, paused = seconds, since = when
 -- it was paused, notes = those judged as last told }
 local play
+local ending = false -- whether the song on screen was played to its end, which the game still has to save and show
 local note -- a toast for the next menu, one doesn't outlive the song
 
 local function say(why) ask({ title = why[1], message = why[2], yes = "OK", no = false }) end
@@ -85,7 +86,7 @@ local function leave(why)
   -- a level is only left once it runs. the match's next song leaves it by itself
   after(0.5, log.guard(function()
     local waited = play and not play.result and not play.quit
-    if playing() and not waited then phigrospp.leave() end
+    if playing() and not ending and not waited then phigrospp.leave() end
   end))
 end
 
@@ -98,6 +99,7 @@ local function begin(s)
 end
 
 on("song", log.guard(function(chart)
+  ending = false
   local s = match.state
   if play and not play.started and not play.quit and chart.id == play.id and chart.difficulty == play.level then
     play.started, play.on = true, true
@@ -112,6 +114,7 @@ on("song", log.guard(function(chart)
 end))
 
 on("finish", log.guard(function(stats)
+  ending = true
   if not play or not play.on or play.result or play.quit then return end
   play.result = { perfect = stats.perfect, good = stats.good, bad = stats.bad, miss = stats.miss, score = stats.score }
   match.mine = { accuracy = stats.accuracy, score = stats.score }
@@ -123,6 +126,7 @@ on("finish", log.guard(function(stats)
 end))
 
 on("leave", log.guard(function()
+  ending = false
   if not play or not play.on then return end
   play.on = false
   if not play.result and not play.quit then give("left") end
@@ -221,7 +225,7 @@ function heard.state(m)
   end
   report()
   -- a song of their own, or one the match went on without
-  if busy and playing() and not (play and play.on) and mine ~= "starting" then leave("Your match goes on") end
+  if busy and playing() and not ending and not (play and play.on) and mine ~= "starting" then leave("Your match goes on") end
   match.changed()
 end
 
@@ -312,6 +316,9 @@ end
 
 -- the room this player is in, or on their way to
 function match.code() return session and session.code end
+
+-- whether the match's song is on screen, until its scene is left
+function match.on() return play ~= nil and play.on == true end
 
 -- the ms left to act, nothing when there's no hurry
 function match.left()

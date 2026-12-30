@@ -501,14 +501,15 @@ function kit.field(parent, name, font, pos, size, o)
 end
 
 function kit.overlay(name, order)
-  local canvas = node("overlay", name, nil, { 0, 0 }, { host.width(), HEIGHT })
+  -- in the phone's own pixels, only a screen's canvas is scaled
+  local canvas = node("overlay", name, nil, { 0, 0 }, { host.width() * options.pixels / HEIGHT, options.pixels })
   canvas.props.sortingOrder = order
   G.canvases[#G.canvases + 1] = canvas
   return face(canvas, "gameObject")
 end
 function kit.screen(name, order)
   local canvas = kit.overlay(name, order)
-  rawget(canvas, "raw").kind = "canvas"
+  rawget(canvas, "raw").kind, rawget(canvas, "raw").size = "canvas", { host.width(), HEIGHT }
   return canvas.transform, host.width()
 end
 function kit.panel(canvas, name, closed, shade)
@@ -653,7 +654,7 @@ end
 local function classes()
   local UE = {
     Object = { Destroy = destroy, FindObjectOfType = function(class) return class end },
-    Screen = { height = HEIGHT, width = host.width() },
+    Screen = { height = options.pixels, width = host.width() * options.pixels / HEIGHT },
   }
   local function space(prefix, from)
     return setmetatable({}, { __index = function(_, key)
@@ -691,11 +692,18 @@ end
 
 local FILLED = 0.5 -- seconds after its scene starts
 
+-- everything goes with its scene, an open popup too, unanswered
+local function clear()
+  for _, canvas in ipairs({ table.unpack(G.canvases) }) do remove(canvas) end
+  G.shortcuts, G.popups = {}, {}
+end
+
 local function leave(to)
   local was = G.song
   G.song, G.stats, G.pausing = nil, nil, true
   if was then emit("leave") end
-  G.canvases, G.shortcuts, G.popups = {}, {}, {} -- an open popup is destroyed with its scene, unanswered
+  clear()
+  G.over = nil
   G.scene, G.entered = to or "SongSelector", G.clock
   emit("scene", G.scene)
 end
@@ -731,6 +739,7 @@ local function globals()
     end,
     category = function() end,
     setting = function(label, default, o)
+      if G.settings[label] or G.buttons[label] then error("a label is a mod's once: " .. label, 2) end
       local box = { value = default }
       if options.settings and options.settings[label] ~= nil then box.value = options.settings[label] end
       G.settings[label] = box
@@ -739,7 +748,10 @@ local function globals()
         return box.value
       end
     end,
-    button = function(label, fn, o) G.buttons[label] = fn end,
+    button = function(label, fn, o)
+      if G.settings[label] or G.buttons[label] then error("a label is a mod's once: " .. label, 2) end
+      G.buttons[label] = fn
+    end,
   }
   P.tag = function() return options.tag end
   P.unlocked = function(id, level)
@@ -863,7 +875,7 @@ end
 local function visible(visit)
   local function walk(raw)
     if raw.hidden then return end
-    visit(raw)
+    if raw.props.enabled ~= false then visit(raw) end
     for _, child in ipairs(raw.children) do walk(child) end
   end
   local list = { table.unpack(G.canvases) }
@@ -881,7 +893,8 @@ function bridge.frame(o)
       leave("SongSelector")
       if G.loading == next then next.level, next.at = true, G.clock + 1 end
     else
-      G.loading, G.canvases, G.shortcuts, G.popups, G.scene = nil, {}, {}, {}, "Level"
+      clear()
+      G.loading, G.scene = nil, "Level"
       emit("scene", "Level")
       G.song, G.pausing = next.song, true
       G.stats = { score = 0, accuracy = 100, combo = 0, maxcombo = 0, fc = true, ap = true, perfect = 0, good = 0, bad = 0,
@@ -889,6 +902,7 @@ function bridge.frame(o)
       emit("song", G.song)
     end
   end
+  if G.over and G.clock >= G.over then leave("LevelOver") end
   if G.asked[1] and #G.popups == 0 and (G.scene == "ChapterSelector" or G.scene == "SongSelector") then
     local o = table.remove(G.asked, 1)
     flow(function()
@@ -940,7 +954,7 @@ end
 
 function bridge.finish()
   emit("finish", G.stats)
-  G.finished = true
+  G.over = G.clock + 1 -- its last note, then the result's screen
 end
 
 function bridge.popup()

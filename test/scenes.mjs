@@ -64,6 +64,8 @@ export const SCENES = {
     rounds: rounds(5, [99.1, 99.62], [99.62, 99.1], [98, 98], [100, 100], [98.95, 98.95], [97, 97], []) }) },
   playing: { state: state("playing", { turn: 5, round: 3, attempt: 3, status: ["done", "playing"], totals: [297.76, 198.47],
     rounds: rounds(3, [99.1, 99.62], [99.54, 98.85], [99.12, undefined]) }), lua: `require("match").theirs = { accuracy = 98.7, score = 688214 }` },
+  song: { state: state("playing", { turn: 5, round: 3, attempt: 3, totals: [198.64, 198.47], rounds: rounds(3, [99.1, 99.62], [99.54, 98.85]) }), wait: 3,
+    lua: `require("match").mine = { accuracy = 99.31, score = 688214 } require("match").theirs = { accuracy = 99.08, score = 684903 }` },
   settling: { state: state("settling", { left: 27_000, turn: 5, round: 3, attempt: 3, status: ["done", "left"], totals: [297.76, 198.47],
     rounds: rounds(3, [99.1, 99.62], [99.54, 98.85], [99.12, undefined]) }) },
   judged: { state: state("settling", { left: 27_000, turn: 5, round: 3, attempt: 3, status: ["left", "done"], totals: [198.64, 297.67],
@@ -87,8 +89,9 @@ export const stretched = (scene) => ({
 
 /** a match whose server says what's given to tell(), and what the mod says to it */
 export async function stage(options = {}) {
-  const g = await boot({ tag: "Lumi#2418", rks: 15.87, songs: SONGS.map((s, i) => ({ ...s, name: TITLES[i] ?? s.name, composer: BY[i] ?? s.composer })),
-    records: SONGS.slice(0, 5).map((s) => ({ id: s.id, difficulty: "AT", score: 980_000, accuracy: 98.74, fc: false })), ...options });
+  const { songs = SONGS.map((s, i) => ({ ...s, name: TITLES[i] ?? s.name, composer: BY[i] ?? s.composer })), ...others } = options;
+  const g = await boot({ tag: "Lumi#2418", rks: 15.87, songs: songs.map((s) => ({ ...s, charts: { ...s.charts, AT: s.charts.AT ?? s.charts.IN } })),
+    records: SONGS.slice(0, 5).map((s) => ({ id: s.id, difficulty: "AT", score: 980_000, accuracy: 98.74, fc: false })), ...others });
   g.lua(`local net = require("net")
     net.said = phigrospp.json.list()
     net.open = function(code, on) net.on = on end
@@ -112,7 +115,9 @@ export async function scene(name, { long, ...options } = {}) {
     const g = await stage({ ...songs, ...options });
     if (s.before) g.tell(s.before);
     g.tell(s.state);
+    g.tick(s.wait ?? 0);
     if (s.lua) g.lua(s.lua);
+    g.tick(s.wait ?? 0);
     for (const label of s.tap ?? []) g.tap(label);
     g.tick(0.1);
     return g;

@@ -23,15 +23,6 @@ function html(body: string, status = 200) {
   } });
 }
 
-// says back what it hears: the first test build checks sockets with it
-function echo(request: Request) {
-  if (request.headers.get("upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
-  const { 0: client, 1: server } = new WebSocketPair();
-  server.accept();
-  server.addEventListener("message", (event) => server.send(event.data));
-  return new Response(null, { status: 101, webSocket: client });
-}
-
 /** 6 letters, each as likely as the others */
 function newCode() {
   let code = "";
@@ -69,7 +60,6 @@ export default {
   async fetch(request, env) {
     const [first = "", second = "", third, more] = new URL(request.url).pathname.slice(1).split("/");
     if (first === "" && !second) return html(FRONT);
-    if (first === "echo" && !second) return echo(request);
     const code = second.toUpperCase(), room = CODE.test(code) ? env.MATCH.getByName(code) : null;
     if (first === "rooms" && !second) {
       if (request.method === "POST") return make(request, env);

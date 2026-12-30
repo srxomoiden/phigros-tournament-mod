@@ -17,5 +17,7 @@ Mod đấu giải cho [Phigros++](https://github.com/ggmolly/PhigrosPlusPlus), b
   - [x] Mod thử máy: kiểm tra kết nối, hồ sơ và danh sách bài trên điện thoại, cùng một game giả để chạy mã mod khi thử
   - [x] Luật bốc, chọn, cấm và tính điểm, thử bằng 8.000 trận ngẫu nhiên
   - [x] Phòng đấu trên server, danh sách phòng, trang mời, đối thủ máy
-  - [ ] Các màn hình trong game
+  - [x] Các màn hình trong game
+  - [x] Điểm hai bên khi đang đánh, cài đặt, và trận trọn vẹn giữa hai bản mod qua server thật
+  - [ ] Rà soát độc lập và danh sách thử trên máy thật
 - [ ] Bản alpha đầu tiên

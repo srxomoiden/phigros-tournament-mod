@@ -32,6 +32,19 @@ describe("a song", () => {
     expect(g.match("theirs")).toBeUndefined();
   });
 
+  test("ended last isn't cut short for the match going on", async () => {
+    const made = await chosen();
+    const { g, bob } = made;
+    await begun(made);
+    result(bob, 98);
+    await g.see((s) => s.status[g.state.you % 2] === "done");
+    g.finish(STATS);
+    await g.see((s) => s.phase === "ready");
+    await until(() => !g.song, { what: "the end of the song" });
+    expect(g.scene).toBe("LevelOver");
+    expect(g.toasts).toEqual([]);
+  });
+
   test("left before its end is given up", async () => {
     const made = await chosen(), { g, bob } = made;
     await begun(made);

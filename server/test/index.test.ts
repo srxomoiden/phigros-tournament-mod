@@ -12,17 +12,6 @@ test("the front page answers", async () => {
   expect(await answer.text()).toContain("1v1 server is running");
 });
 
-test("the echo socket answers", async () => {
-  const socket = new WebSocket(server.url.replace("http", "ws") + "/echo");
-  const said = await new Promise((resolve, reject) => {
-    socket.onopen = () => socket.send("hi");
-    socket.onmessage = (event) => resolve(event.data);
-    socket.onerror = () => reject(new Error("the socket failed"));
-  });
-  expect(said).toBe("hi");
-  socket.close();
-});
-
 test("an unknown path is a 404", async () => {
-  expect((await fetch(server.url + "/x")).status).toBe(404);
+  for (const path of ["/x", "/echo", "/rooms/ABCDEF/x"]) expect((await fetch(server.url + path)).status, path).toBe(404);
 });

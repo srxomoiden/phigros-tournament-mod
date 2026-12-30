@@ -58,11 +58,12 @@ const roughly = (text, size) => [...text].reduce((sum, c) => sum + (c.codePointA
  * @param measure how wide a text is, from its size
  * @param respond what a server that isn't there would answer to a method and a path, in place of host
  * @param main what runs instead of the mod's init.lua, to try a part of it
+ * @param pixels how high the phone's screen is
  * @param speed how much faster than the wall's the game's clock goes, as the server's SPEED
  */
 export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.5, avatar = "", songs = SONGS, locked = [],
   clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, main,
-  scene = "ChapterSelector", records = [], measure = roughly, respond } = {}) {
+  scene = "ChapterSelector", records = [], pixels = 1080, measure = roughly, respond } = {}) {
   const lua = await factory.createEngine();
   const granted = {};
   for (const each of JSON.parse(fs.readFileSync(path.join(mod, "mod.json"), "utf8")).permissions.network.hosts) {
@@ -196,7 +197,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
   };
 
-  call("start", { allowed: ALLOWED, options: { granted, tag, rks, avatar, songs, records, files, settings, notes, epoch: Date.now() / 1000,
+  call("start", { allowed: ALLOWED, options: { granted, tag, rks, avatar, songs, records, pixels, files, settings, notes, epoch: Date.now() / 1000,
     locked: Object.fromEntries(locked.map((each) => [each, true])) } });
   call("scene", { name: scene });
   if (clock === "real") {

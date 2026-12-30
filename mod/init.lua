@@ -1,5 +1,8 @@
 -- 1v1 matches of picks and bans, played with the game's own songs
 local log, match, screens = require("log"), require("match"), require("screens")
+require("board")
+
+button("Share log", log.guard(log.share), { category = "1v1" }) -- its own setting is in board.lua
 
 -- lucide's "swords", ISC License, Copyright (c) 2026 Lucide Icons and Contributors. the flags of its arcs are written
 -- apart, the game reads numbers one by one
