@@ -23,7 +23,7 @@ Mod đang chạy đúng nhưng đơn điệu: các màn hiện ra rồi đứng 
 | Việc | Chờ gì |
 |---|---|
 | Nền động | Video mẫu nền của game, bạn sẽ gửi |
-| PV boss | Hai báo cáo từ nút **Check boss videos**, xem mục 5 |
+| PV boss | Duyệt bước ghi lại PV ở mục 5, rồi kết quả của nó |
 
 **Coi là hỏng dù vẫn chạy:** chuyển động làm khó đọc hoặc khó bấm; làm chậm lượt chọn–cấm; làm giật lúc đang đánh.
 
@@ -115,12 +115,28 @@ phần hiện ra bằng mờ dần 0,2 giây. Màu và đếm ngược vẫn cò
 - Bài chưa mở khóa thì không có trong khoảng bài chung của hai người, nên không gặp cảnh bị khóa.
 - Nếu không được, mod tự vẽ đoạn mở màn boss dài khoảng 4 giây từ bìa bài: tắt đèn, chữ BOSS, tên bài.
 
+### Báo cáo dò đầu tiên (alpha.3, trên điện thoại)
+
+- Tìm thấy đủ 8 bài, bài nào cũng có EZ, HD, IN, AT.
+- Ở ngoài cảnh PV thì không có video nào trong bộ nhớ. Vậy phải mở đúng cảnh, không lấy riêng video ra được.
+- Đọc được trình phát video của các cảnh, nên mod biết PV dài bao lâu và xong lúc nào.
+- Phigros++ không cho mod bấm nút của game. Mod gọi được lệnh của chính cảnh đó, nhưng nút dò của alpha.3 không ghi tên lệnh.
+- Một trong hai bài còn thiếu có lớp mở khóa nhưng rỗng, nên chưa biết PV của nó phát ở đâu.
+
+### Đề xuất, chưa duyệt: ghi lại PV
+
+Nút **Record boss videos** trong mục 1v1, thay cho **Check boss videos**. Bật lên thì mod chỉ quan sát và ghi vào nhật ký: tên cảnh,
+video nào bắt đầu và dài bao lâu, lệnh nào của cảnh chạy khi người chơi chạm. Mod không mở cảnh và không gọi lệnh nào. Người thử xem
+6 PV bằng Boss cinematics, vào chơi 2 bài còn lại, rồi gửi nhật ký. Tự tắt sau 15 phút.
+
+Cách khác là không cần ghi: mở cảnh PV rồi để mỗi người tự chạm như trong game. Làm ngay được với 6 bài, nhưng hai người xem lệch nhau.
+
 ### Cần thêm
 
 - Server có một giai đoạn chiếu PV trước khi vào bài, tối đa 60 giây, kết thúc khi cả hai xem xong hoặc cùng bấm Skip.
 - Hết PV thì crossfade sang màn loading, không đếm ngược.
 - Server cập nhật được bình thường: các lần build của `main` đều thành công.
-- Phần này viết tiếp khi có hai báo cáo dò: chúng cho biết các cảnh PV có những gì, và hai bài còn thiếu nằm ở đâu.
+- Phần này viết tiếp khi có kết quả ghi lại PV.
 
 ## 6. Kiểm thử
 
