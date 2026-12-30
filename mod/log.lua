@@ -8,13 +8,15 @@ local failures, often = {}, {} -- the errors there were, and how often each came
 
 local log = {}
 
+-- what a report starts with
+function log.head() return ("Phigros 1v1 %s on Phigros++ %s, %s"):format(config.version, phigrospp.version, phigrospp.system()) end
+
 function log.share()
-  local head = ("Phigros 1v1 %s on Phigros++ %s, %s"):format(config.version, phigrospp.version, phigrospp.system())
   local again = ""
   for _, err in ipairs(failures) do
     if often[err] > 1 then again = again .. ("\n%d times: %s"):format(often[err], err) end
   end
-  phigrospp.share(head .. "\n" .. table.concat(lines, "\n", first, last) .. again)
+  phigrospp.share(log.head() .. "\n" .. table.concat(lines, "\n", first, last) .. again)
 end
 
 -- fn whose errors go to the log too, for the player to send, and never stop what called it. one that comes each frame is

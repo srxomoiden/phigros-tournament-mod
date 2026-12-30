@@ -689,6 +689,16 @@ local function reaches(what)
 end
 
 local function classes()
+  -- an array of the game's: from 0, and nothing it hasn't
+  local function array(values)
+    return setmetatable({}, { __len = function() return #values end, __index = function(_, i) return values[i + 1] end })
+  end
+  local function object(from)
+    return setmetatable({}, { __index = function(_, key)
+      if from[key] == nil and key ~= "clip" then error("the fake game has no " .. key .. " there", 2) end
+      return from[key]
+    end, __newindex = function() error("only to be read", 2) end })
+  end
   local UE = {
     Object = { Destroy = destroy, FindObjectOfType = function(class)
       -- the song list with the screen it shows as a song starts
@@ -696,11 +706,11 @@ local function classes()
       return class
     end, FindObjectsOfType = function(class)
       if class ~= "AudioSource" then error("the fake game finds no " .. tostring(class), 2) end
-      local list, count = {}, 0
+      local list = {}
       for _, raw in ipairs(G.sounds) do
-        if raw.alive then list[count], count = face(raw, "component"), count + 1 end
+        if raw.alive then list[#list + 1] = face(raw, "component") end
       end
-      return setmetatable(list, { __len = function() return count end })
+      return array(list)
     end, DontDestroyOnLoad = function(t)
       if rawget(t, "which") ~= "gameObject" then error("keep its gameObject", 0) end
       local raw = rawget(t, "raw")
@@ -720,12 +730,30 @@ local function classes()
   local function space(prefix, from)
     return setmetatable({}, { __index = function(_, key)
       if from[key] == nil then error(("the fake game has no CS.%s%s"):format(prefix, key), 2) end
-      if key ~= "UI" then reaches(prefix .. key) end
+      if key ~= "UI" and key ~= "Video" and key ~= "SceneManagement" then reaches(prefix .. key) end
       return from[key]
     end })
   end
   if options.gone then UE[options.gone], UE.Object[options.gone] = nil, nil end
   UE.UI = space("UnityEngine.UI.", { Mask = "Mask" })
+  local videos = options.videos
+  if videos then
+    UE.Video = space("UnityEngine.Video.", { VideoClip = "VideoClip", VideoPlayer = "VideoPlayer" })
+    UE.SceneManagement = space("UnityEngine.SceneManagement.", { SceneManager = object({ sceneCountInBuildSettings = videos.scenes }) })
+    UE.Resources = { FindObjectsOfTypeAll = function(type)
+      local list = {}
+      if type.of == "VideoClip" then
+        for i, v in ipairs(videos.clips) do list[i] = object(v) end
+      elseif type.of == "VideoPlayer" then
+        for i, v in ipairs(videos.players) do
+          list[i] = object({ gameObject = object({ name = v.name }), clip = v.clip and object({ name = v.clip }), isPlaying = v.playing })
+        end
+      else
+        error("the fake game finds none of that", 0)
+      end
+      return array(list)
+    end }
+  end
   local unity = space("UnityEngine.", UE)
   local top = space("", { SettingItemsManager = { InverseSlope = SLOPE }, SongSelector = "SongSelector",
     ChapterSelector = "ChapterSelector" })
@@ -906,7 +934,14 @@ local function globals()
     string = window("string", allowed.string, string), debug = { traceback = debug.traceback },
     os = window("os", allowed.os, { clock = os.clock, date = function(f, t) return os.date(f, t or math.floor(options.epoch + G.clock)) end,
       difftime = os.difftime, time = function() return math.floor(options.epoch + G.clock) end }),
-    CS = classes(), il2cpp = { alive = alive }, phigrospp = window("phigrospp", allowed.phigrospp, P),
+    CS = classes(), il2cpp = { alive = alive, typeof = function(class) return { of = class } end, class = function(name)
+      reaches(name)
+      if name == options.cut then error("no class " .. name, 0) end
+      return { name = name }
+    end, describe = function(class)
+      return class.name .. "\n  UnityEngine.Video.VideoPlayer player @0x20\n  static System.Boolean done @0x0\n  Play() -> System.Void"
+        .. "\nUnityEngine.MonoBehaviour\n  System.IntPtr m_CachedPtr @0x10\n  Play(System.Int32 n) -> System.Void"
+    end }, phigrospp = window("phigrospp", allowed.phigrospp, P),
     setmetatable = function(t, meta)
       if meta and rawget(meta, "__gc") then error("mods have no __gc", 2) end
       return setmetatable(t, meta)
