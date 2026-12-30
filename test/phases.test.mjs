@@ -257,6 +257,76 @@ describe("between two songs", () => {
   });
 });
 
+describe("the countdown to a song", () => {
+  const shown = (g) => g.scan().filter((p) => p.kind !== "canvas" && !p.name.startsWith("phigros-1v1-start"));
+  /** both were ready, in a match between two songs or before its first */
+  const starts = (from, over = {}) => ({ ...from, phase: "playing", attempt: from.attempt + 1, left: 20_000, status: ["starting", "starting"],
+    players: from.players.map((p) => ({ ...p, ready: false, here: true })), ...over });
+
+  test.each(["between", "between5", "first", "tiebreak"])("goes over the screen there was, which only says they're ready (%s)", async (name) => {
+    const g = await scene(name), before = g.texts(), covers = g.scan().filter((p) => p.cover).length, { made } = g;
+    const foot = ["Ready", "Kaito_Mochi is ready", "Kaito_Mochi isn't ready yet", "Waiting for Kaito_Mochi to come back", "They have 2 minutes"];
+    g.tell(starts(SCENES[name].state));
+    has(g, "You're both ready");
+    hasNot(g, "Ready", "Cancel");
+    expect(g.texts().filter((t) => /Starts by itself|\d:\d\d/.test(t))).toEqual([]);
+    has(g, ...before.filter((t) => t && !foot.includes(t) && !t.startsWith("Starts by itself")));
+    expect(g.scan().filter((p) => p.cover)).toHaveLength(covers);
+    expect(g.made - made).toBeLessThan(30);
+  });
+
+  test("says when it's the time that ran out", async () => {
+    const g = await scene("tiebreak"); // 9 seconds left
+    g.tick(9);
+    g.tell(starts(SCENES.tiebreak.state));
+    has(g, "Starting now");
+    hasNot(g, "You're both ready", "Ready");
+  });
+
+  test("is over a screen that's gone when the song is asked for", async () => {
+    const g = await scene("between");
+    g.tell(starts(SCENES.between.state));
+    for (let i = 0; i < 160 && !g.played.length; i++) {
+      expect(shown(g).length).toBeGreaterThan(i < 130 ? 20 : -1);
+      g.tick(1 / 30);
+    }
+    expect(g.played).toHaveLength(1);
+    expect(shown(g)).toEqual([]);
+    expect(g.errors).toEqual([]);
+    g.tick(3);
+    expect(g.song).toBeTruthy();
+  });
+
+  test("goes on under a question about leaving, whose answer still counts", async () => {
+    for (const leaves of [true, false]) {
+      const g = await scene("between");
+      press(g, "arrow-left");
+      expect(g.popup.title).toBe("Leave the match?");
+      g.tell(starts(SCENES.between.state));
+      g.tick(1);
+      expect(g.popup.title).toBe("Leave the match?");
+      g.answer(leaves);
+      g.tick(4.5);
+      g.tick(0.1);
+      g.tick(0.1);
+      expect(g.played).toHaveLength(leaves ? 0 : 1);
+      expect(g.lua(`return require("match").state ~= nil`)).toBe(!leaves);
+      if (leaves) expect(g.scan().filter((p) => p.name.startsWith("phigros-1v1-start"))).toEqual([]);
+    }
+  });
+
+  test("comes over the game's result screen too, without one of the mod's", async () => {
+    const g = await scene("between");
+    g.emit("scene", "LevelOver");
+    g.tick(0.1);
+    g.tell(starts(SCENES.between.state));
+    g.tick(1);
+    expect(g.texts().filter(Boolean)).toEqual(["3"]);
+    for (let i = 0; i < 8; i++) g.tick(0.5);
+    expect(g.played).toHaveLength(1);
+  });
+});
+
 describe("an opponent who left the song", () => {
   test("is judged once: 0%, or the song again", async () => {
     for (const [yes, again] of [[true, false], [false, true]]) {
@@ -426,7 +496,8 @@ function box(g, p) {
 describe.each([1920, 2400])("on a screen %d wide", (width) => {
   test.each(Object.keys(SCENES).flatMap((name) => [[name, false], [name, true]]))("%s fits, stretched: %s", async (name, long) => {
     const g = await scene(name, { width, long });
-    const found = g.scan().filter((p) => (p.kind === "text" && p.text) || p.avatar !== undefined && p.w < 100 || p.icon && p.w < 100)
+    const seen = g.scan().filter((p) => p.name !== "phigros-1v1-start-text"); // a countdown's number is meant to be over it all
+    const found = seen.filter((p) => (p.kind === "text" && p.text) || p.avatar !== undefined && p.w < 100 || p.icon && p.w < 100)
       .map((p) => ({ what: p.text ?? p.icon ?? "avatar", ...box(g, p) }));
     expect(found.length).toBeGreaterThan(3);
     const wrong = found.filter((b) => b.left < 0 || b.right > width || b.low < 0 || b.high > 1080).map((b) => `${b.what} is off the screen`);

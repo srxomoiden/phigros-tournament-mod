@@ -60,11 +60,18 @@ const roughly = (text, size) => [...text].reduce((sum, c) => sum + (c.codePointA
  * @param main what runs instead of the mod's init.lua, to try a part of it
  * @param pixels how high the phone's screen is
  * @param loading how many seconds a song takes to start
+ * @param sound how the mod's sound goes: "ok", "bad" when it can't be read, "stuck" when it plays without moving
+ * @param music how loud the menus' music is, false for none
+ * @param listed whether the songs started are in the list that's open, which then isn't loaded again
+ * @param reduced whether Phigros++ skips the game's loading screen, as its own setting does
+ * @param broken the function of phigrospp.ui that fails, gone the class or function of Unity that isn't there
+ * @param videos { clips, players, scenes } of the game in memory, cut the class this version of the game hasn't
  * @param speed how much faster than the wall's the game's clock goes, as the server's SPEED
  */
 export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.5, avatar = "", songs = SONGS, locked = [],
   clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, main,
-  scene = "ChapterSelector", records = [], pixels = 1080, loading = 2, measure = roughly, respond } = {}) {
+  scene = "ChapterSelector", records = [], pixels = 1080, loading = 2, measure = roughly, respond, sound = "ok",
+  music = 0.8, reduced = false, broken, gone, videos, cut, listed = false } = {}) {
   const lua = await factory.createEngine();
   const granted = {};
   for (const each of JSON.parse(fs.readFileSync(path.join(mod, "mod.json"), "utf8")).permissions.network.hosts) {
@@ -101,7 +108,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
       const said = (status, text) => closed || call("answered", { id, status, body: text });
       if (respond) return void setTimeout(() => said(200, JSON.stringify(respond(method, new URL(url).pathname))));
       fetch(local(url), { method, body: body || undefined, headers: body ? { "content-type": "application/json" } : {} })
-        .then(async (r) => said(r.status, await r.text()), () => said(0, ""));
+        .then(async (r) => [r.status, await r.text()]) // which may be cut short
+        .then(([status, text]) => said(status, text), () => said(0, ""));
     },
     connect(id, url) {
       const socket = new WebSocket(local(url));
@@ -172,10 +180,16 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     requests,
     /** as if the last connection said this */
     hear: (text) => call("heard", { id: Math.max(...sockets.keys()), what: "message", text }),
+    /** the phone's clock goes on while the game stands still, as when the app is hidden */
+    sleep: (seconds) => call("sleep", { seconds }),
     /** the errors so far were meant to be */
     forgive: () => call("forgive"),
     /** how many pieces were ever put on screen */
     get made() { return state().made; },
+    /** what can be heard, with the menus' music */
+    get sounds() { return state().sounds; },
+    /** the sound files read so far */
+    get decoded() { return state().decoded; },
     get toasts() { return state().toasts; },
     get played() { return state().played; },
     get shared() { return state().shared; },
@@ -200,7 +214,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
   };
 
-  call("start", { allowed: ALLOWED, options: { granted, tag, rks, avatar, songs, records, pixels, loading, files, settings, notes, epoch: Date.now() / 1000,
+  call("start", { allowed: ALLOWED, options: { sound, music, listed, reduced, broken, gone, videos, cut, granted, tag, rks, avatar, songs, records, pixels, loading, files, settings, notes, epoch: Date.now() / 1000,
     locked: Object.fromEntries(locked.map((each) => [each, true])) } });
   call("scene", { name: scene });
   if (clock === "real") {

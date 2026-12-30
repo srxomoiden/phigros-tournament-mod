@@ -2,5 +2,5 @@
 return {
   host = "phigros-tournament.srxomoiden.workers.dev",
   protocol = 1, -- the server refuses another one, so players know which side to update
-  version = "0.1.0-alpha.2",
+  version = "0.1.0-alpha.3",
 }

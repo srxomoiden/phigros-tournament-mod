@@ -47,11 +47,11 @@ local function started(s)
   return false
 end
 
--- who leads, in a sentence
-local function lead(s)
+-- who leads, in a sentence. soon: before a song, not after this player's
+local function lead(s, soon)
   local mine, theirs = parts.sides(s)
   if s.rounds[s.round].tiebreak then return "Your totals are level, this song decides." end
-  if s.phase ~= "ready" then return "The totals count once this song is over." end
+  if not soon then return "The totals count once this song is over." end
   if not started(s) then return "The highest total accuracy wins." end
   local ours, others = s.totals[mine], s.totals[theirs]
   local when = s.round == s.songs and " before the last song." or "."
@@ -61,7 +61,8 @@ local function lead(s)
 end
 
 -- what's waited for: a line, another whose clock runs when it has a %s, and whether there's a button to be ready
-local function status(s)
+local function status(s, counting)
+  if counting then return counting == "both" and "You're both ready" or "Starting now", "" end
   local me, other = s.players[s.you], s.players[3 - s.you]
   local name = other.name:gsub("%%", "%%%%") -- in the second line, which has the clock put in later
   if s.phase == "ready" then
@@ -85,11 +86,14 @@ function between.draw(V, ctx)
   local current = s.cards[s.rounds[s.round].card]
   local wide = V.width - 940
   local waiting = s.phase == "playing" and s.status[mine] == "done"
+  local counting = match.counting()
+  local soon = s.phase == "ready" or counting
 
   V.part("top", heading(s), function(root) parts.top(V, root, heading(s), ctx.leave) end)
   parts.line(V, match)
 
-  local key = { s.phase, s.round, s.attempt, s.status[1], s.status[2] }
+  -- the same before a song and as it's counted down to, or its covers would be read again
+  local key = soon and { "soon", s.round } or { s.phase, s.round, s.attempt, s.status[1], s.status[2] }
   for i, round in ipairs(s.rounds) do
     key[#key + 1] = i .. tostring(round.plays[1] and round.plays[1].accuracy) .. tostring(round.plays[2] and round.plays[2].accuracy)
   end
@@ -99,7 +103,7 @@ function between.draw(V, ctx)
     local box = { x = 110, y = 216, width = wide, height = short and 468 or 560, step = 156, art = 230, size = 38, colour = C.faint, lit = true }
     parts.songs(V, root, s, box, function(_, i)
       if i ~= s.round then return end
-      if s.phase == "ready" then return "Up next" end
+      if soon then return "Up next" end
       return waiting and "..." or "Left"
     end)
     live = waiting and box.live or nil
@@ -110,7 +114,7 @@ function between.draw(V, ctx)
     if not started(s) then a, b = "-", "-" end
     parts.bar(root, x, y, wide, 108, { 1, 1, 1, 0.1 })
     local ahead = s.totals[mine] - s.totals[theirs]
-    if a == b or s.phase ~= "ready" then ahead = 0 end
+    if a == b or not soon then ahead = 0 end
     if ahead ~= 0 then parts.bar(root, ahead > 0 and x or x + half + 10, y, ahead > 0 and half or wide - half - 10, 108, C.white) end
     for i, value in ipairs({ a, b }) do
       local lit = i == 1 and ahead > 0 or i == 2 and ahead < 0
@@ -120,7 +124,7 @@ function between.draw(V, ctx)
       sum = i == 2 and total or nil
       V.text(root, at(left, y + 54), 34, s.players[i == 1 and mine or theirs].name, lit and ink or C.dim, 3, nil, right - math.max(210, total.preferredWidth) - 20 - left)
     end
-    V.text(root, at(80, y + (short and 160 or 142)), 30, lead(s), C.dim)
+    V.text(root, at(80, y + (short and 160 or 142)), 30, lead(s, soon), C.dim)
   end)
 
   V.part("song", current.id .. current.level, function(root)
@@ -134,7 +138,7 @@ function between.draw(V, ctx)
     V.text(root, at(x + 220, 658), 28, accuracy and ("Your best %s"):format(text.accuracy(accuracy)) or "You haven't played it yet", C.dim)
   end)
 
-  local line, clock, button = status(s)
+  local line, clock, button = status(s, counting)
   V.part("foot", ("%s\n%s\n%s"):format(line, clock, button and s.players[mine].ready), function(root)
     local right = button and V.width - 430 or V.width - 80
     local room = right - (short and 100 or 720) -- beside who leads

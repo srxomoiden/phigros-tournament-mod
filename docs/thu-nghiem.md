@@ -44,6 +44,24 @@ trọn một trận 3 bài với máy và một trận 3 bài giữa hai ngườ
 - [ ] Chuyển sang app khác hơn 30 giây giữa bài: bài đó tính là thoát
 - [ ] Thử bằng 4G của nhà mạng khác
 
+## 3. Đếm ngược (bản alpha.3)
+
+Một trận với máy là thử được gần hết. Hai người dùng hai bản khác nhau (alpha.2 và alpha.3) vẫn đấu được với nhau.
+
+- [ ] Cả hai bấm **Ready**: nút đổi thành dòng "You're both ready", rồi 3, 2, 1 hiện lên và màn hình tối dần
+- [ ] Mỗi số hiện đúng lúc nghe nhịp tim. Nếu lệch, ghi lại số tới trước hay tiếng tới trước
+- [ ] Sau số 1 màn hình đen hẳn, rồi màn tải của game hiện dần lên, không giật và không nháy màn nào khác
+- [ ] Nhạc menu nhỏ dần rồi tắt hẳn khi màn hình đen, không bật lên lại lúc đen hay ở màn tải. Hết bài, quay về menu thì nhạc to như cũ
+- [ ] Đen quá 8 giây mà chưa thấy màn tải thì ghi lại
+- [ ] Bật **Reduce load times** của Phigros++ rồi thử lại: từ đen vào thẳng bài
+- [ ] Tắt nhạc nền trong cài đặt của game: tiếng tim cũng tắt. Bật lại thì có tiếng, to vừa phải so với nhạc
+- [ ] Đang đếm thì chuyển sang app khác vài giây rồi quay lại: vào bài ngay, không kẹt màn đen
+- [ ] Hai người: một người rời trận lúc đang đếm thì máy kia sáng lại và báo thắng, không vào bài
+- [ ] Hết trận, bấm **Share log**: gửi mình các dòng `started, ... s after both were ready`. Số giây càng gần 20 thì càng dễ bị
+      tính là thoát
+- [ ] Cài đặt, tab **Phigros++**, mục **1v1**, bấm **Check boss videos** hai lần, gửi mình cả hai: một lần ở màn chọn chương,
+      một lần sau khi mở chương có bài boss
+
 ## Gửi lỗi
 
 1. Vào cài đặt của game, tab **Phigros++**, mục **1v1**, bấm **Share log** ngay sau khi gặp lỗi (tắt game là mất log).

@@ -60,6 +60,12 @@ export const SCENES = {
   between: { state: state("ready", { left: 42_000, turn: 5, round: 3, attempt: 2, rounds: rounds(3, [99.1, 99.62], [99.54, 98.85]), totals: [198.64, 198.47] }) },
   between5: { state: state("ready", { songs: 5, turn: 7, round: 5, attempt: 4, rounds: rounds(5, [99.1, 99.62], [99.54, 98.85], [0, 97.2], [100, 100]),
     totals: [298.64, 395.67], players: [LUMI, { ...KAITO, here: false }] }) },
+  // the countdown over it: as each number shows, then nearly dark
+  ...Object.fromEntries(Object.entries({ count3: 0.75, count2: 1.95, count1: 3.15, dark: 4.35 }).map(([name, seconds]) => {
+    const said = { turn: 5, round: 3, rounds: rounds(3, [99.1, 99.62], [99.54, 98.85]), totals: [198.64, 198.47] };
+    return [name, { before: state("ready", { ...said, attempt: 2, left: 42_000 }), wait: (seconds - 0.2) / 2,
+      state: state("playing", { ...said, attempt: 3, left: 20_000, players: [LUMI, { ...KAITO, ready: false }] }) }];
+  })),
   tiebreak: { state: state("ready", { songs: 5, left: 9_000, turn: 7, round: 7, attempt: 6, totals: [495.67, 495.67],
     rounds: rounds(5, [99.1, 99.62], [99.62, 99.1], [98, 98], [100, 100], [98.95, 98.95], [97, 97], []) }) },
   playing: { state: state("playing", { turn: 5, round: 3, attempt: 3, status: ["done", "playing"], totals: [297.76, 198.47],
