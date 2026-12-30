@@ -222,6 +222,13 @@ describe("between two songs", () => {
     expect(g.said).toEqual([{ t: "ready", ready: true }]);
   });
 
+  test("the lead is what the two totals on the screen are apart", async () => {
+    const g = await stage();
+    g.tell({ ...SCENES.between.state, totals: [198.376, 198.464] });
+    g.tick(1);
+    has(g, "198.38%", "198.46%", "You trail by 0.08% before the last song.");
+  });
+
   test("before the first song nobody leads", async () => {
     const g = await scene("first");
     has(g, "Song 1 of 3", "Up next", "Kaito_Mochi isn't ready yet");
@@ -319,7 +326,15 @@ describe("the result", () => {
     const g = await scene("won");
     has(g, "Lumi", "wins by 0.09%", "297.76%", "297.67%", "99.12%", "99.20%", "3 songs, constant 15.0 - 16.9", "Rematch", "Back to 1v1");
     const close = await scene("close");
-    has(close, "wins by 0.000019%", "297.76001%", "297.76003%");
+    has(close, "wins by 0.00002%", "297.76001%", "297.76003%");
+  });
+
+  // 298.464 and 298.376 are 0.088 apart, which reads 0.09 next to 298.46 and 298.38
+  test("is won by what the two totals on the screen are apart", async () => {
+    const g = await stage();
+    g.tell({ ...SCENES.won.state, totals: [298.464, 298.376] });
+    g.tick(1);
+    has(g, "298.46%", "298.38%", "wins by 0.08%");
   });
 
   test("decided another way", async () => {

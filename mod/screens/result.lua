@@ -13,7 +13,7 @@ local function how(s)
   if s.why == "left" then return "wins, opponent left" end
   if s.why == "tiebreak" then return "wins the tiebreak" end
   if s.why == "score" then return "wins on score" end
-  return ("wins by %s"):format((text.lead(a - b):gsub("^%+", "")))
+  return ("wins by %s"):format((text.lead(a, b):gsub("^%+", "")))
 end
 
 local function big(V, root, x, wide, icon, label, fn)

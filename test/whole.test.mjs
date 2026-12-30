@@ -116,7 +116,7 @@ describe.each([3, 5])("a match of %d songs", (songs) => {
       await playOut([alice, bob], plays);
       const [a, b] = [total(0, from), total(1, from)];
       for (const g of [alice, bob]) {
-        await wait(g, `wins by ${digits(Math.abs(a - b))}`);
+        await wait(g, `wins by ${digits(Math.abs(digits(a).slice(0, -1) - digits(b).slice(0, -1)))}`);
         expect(g.texts()).toEqual(expect.arrayContaining([a > b ? "Alice" : "Bob", digits(a), digits(b), "Rematch"]));
         expect(g.toasts).toEqual([]);
       }

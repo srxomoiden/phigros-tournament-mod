@@ -60,16 +60,12 @@ local function update()
     say(lines[3], "", OWN)
     return say(lines[4], "", OWN)
   end
-  local lead = mine.accuracy - theirs.accuracy
-  if not round.tiebreak then
-    -- the totals already have what's played to its end
-    local function before(who) return s.totals[who] - (round.plays[who] and round.plays[who].accuracy or 0) end
-    lead = lead + before(me) - before(them)
-  end
+  -- a tiebreak only counts itself. the totals already have what's played to its end
+  local function before(who) return round.tiebreak and 0 or s.totals[who] - (round.plays[who] and round.plays[who].accuracy or 0) end
   say(lines[3], round.tiebreak and "Tiebreak" or "Total", OWN)
   lines[4].transform.anchoredPosition = { lines[3].transform.anchoredPosition.x + lines[3].preferredWidth + lines[3].fontSize * 0.5,
     lines[3].transform.anchoredPosition.y }
-  local value = text.lead(lead)
+  local value = text.lead(before(me) + mine.accuracy, before(them) + theirs.accuracy)
   local sign = value:sub(1, 1)
   say(lines[4], value, sign == "+" and ui.colours.green or sign == "-" and ui.colours.red or OWN)
 end
