@@ -310,6 +310,9 @@ function match.choose(card)
   if chosen ~= turn and net.send({ t = "choose", turn = turn, card = card }) then chosen = turn end
 end
 
+-- the room this player is in, or on their way to
+function match.code() return session and session.code end
+
 -- the ms left to act, nothing when there's no hurry
 function match.left()
   local s = match.state

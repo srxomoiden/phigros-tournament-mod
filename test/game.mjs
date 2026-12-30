@@ -47,16 +47,22 @@ export const SONGS = NUMBERS.map((name, i) => ({
   },
 }));
 
+// about as wide as the game's font, without counting what a phone draws in two
+const roughly = (text, size) => [...text].reduce((sum, c) => sum + (c.codePointAt(0) > 0x2e7f ? 1 : /[A-Z0-9mw]/.test(c) ? 0.62
+  : /[ .,:;'!|ijl]/.test(c) ? 0.28 : 0.52), 0) * size;
+
 /**
  * @param host where the server is, as "127.0.0.1:8787"
  * @param locked charts the player doesn't have, as "Song.Two.0 IN"
  * @param clock "real" runs by itself, "manual" only with tick()
+ * @param measure how wide a text is, from its size
+ * @param respond what a server that isn't there would answer to a method and a path, in place of host
  * @param main what runs instead of the mod's init.lua, to try a part of it
  * @param speed how much faster than the wall's the game's clock goes, as the server's SPEED
  */
 export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.5, avatar = "", songs = SONGS, locked = [],
   clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, main,
-  scene = "ChapterSelector" } = {}) {
+  scene = "ChapterSelector", measure = roughly, respond } = {}) {
   const lua = await factory.createEngine();
   const granted = {};
   for (const each of JSON.parse(fs.readFileSync(path.join(mod, "mod.json"), "utf8")).permissions.network.hosts) {
@@ -65,7 +71,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     granted[each] = true;
   }
   const sockets = new Map();
-  const sent = [];
+  const sent = [], requests = [];
   let kept; // the files as the game closed
   let closed = false;
   let timer;
@@ -82,16 +88,16 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
   lua.global.set("HOST", {
     width: () => width,
     icon: (name) => ALLOWED.icons.includes(name),
-    // about as wide as the game's font, without counting what a phone draws in two
-    measure: (text, size) => [...text].reduce((sum, c) => sum + (c.codePointAt(0) > 0x2e7f ? 1 : /[A-Z0-9mw]/.test(c) ? 0.62
-      : /[ .,:;'!|ijl]/.test(c) ? 0.28 : 0.52), 0) * size,
+    measure,
     file: (name) => {
       if (main && name === "init.lua") return main;
       const at = path.join(mod, name);
       return fs.existsSync(at) ? fs.readFileSync(at, "utf8") : undefined;
     },
     request(id, method, url, body) {
+      requests.push(`${method} ${url}`);
       const said = (status, text) => closed || call("answered", { id, status, body: text });
+      if (respond) return void setTimeout(() => said(200, JSON.stringify(respond(method, new URL(url).pathname))));
       fetch(local(url), { method, body: body || undefined, headers: body ? { "content-type": "application/json" } : {} })
         .then(async (r) => said(r.status, await r.text()), () => said(0, ""));
     },
@@ -157,6 +163,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
     /** what the mod sent over its connections */
     sent,
+    /** what it asked for, as "GET https://..." */
+    requests,
     /** as if the last connection said this */
     hear: (text) => call("heard", { id: Math.max(...sockets.keys()), what: "message", text }),
     /** the errors so far were meant to be */

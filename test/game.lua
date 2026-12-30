@@ -125,7 +125,7 @@ end
 
 -- what the game knows ------------------------------------------------------------------------------------------------
 
-local G = { clock = 0, scene = "", events = {}, timers = {}, errors = {}, logs = {}, toasts = {}, popups = {},
+local G = { clock = 0, scene = "", entered = 0, events = {}, timers = {}, errors = {}, logs = {}, toasts = {}, popups = {},
   asked = {}, played = {}, shared = {}, settings = {}, buttons = {}, shortcuts = {}, sockets = {}, requests = {},
   canvases = {}, spinning = 0, pausing = true, fields = {}, coroutines = 0 }
 
@@ -524,6 +524,14 @@ function kit.shortcut(icon, fn)
   G.shortcuts[#G.shortcuts + 1] = { icon = kit.icon(icon), fn = fn }
 end
 
+local views = {}
+function G.covered()
+  for _, V in ipairs(views) do
+    if V.shown() then return true end
+  end
+  return false
+end
+
 function kit.view(name)
   local V = { height = HEIGHT, left = 60, top = HEIGHT - 66 }
   local canvas, panel, parts, showing
@@ -583,11 +591,15 @@ function kit.view(name)
   function V.show(screen)
     if panel and (showing ~= screen or not alive(panel.transform)) then V.hide() end
     if panel then return end
+    -- a view turns the song list off, which the loading screen waits for
+    if G.scene == "SongSelector" and G.clock - G.entered < 2.2 then error("the game would never end loading under this screen", 0) end
+    if G.scene ~= "SongSelector" and G.scene ~= "ChapterSelector" then error("a view is for the menus, not " .. G.scene, 0) end
     if not alive(canvas) then canvas, V.width = kit.screen(name, 32000) end
     panel = kit.panel(canvas, name, nil, 0.93)
     showing, parts = screen, {}
   end
   function V.shown() return panel and alive(panel.transform) and showing or nil end
+  views[#views + 1] = V
   return V
 end
 
@@ -671,12 +683,14 @@ local function reachable(url, scheme)
   return url
 end
 
+local FILLED = 0.5 -- seconds after its scene starts
+
 local function leave(to)
   local was = G.song
   G.song, G.stats, G.pausing = nil, nil, true
   if was then emit("leave") end
   G.canvases, G.shortcuts, G.popups = {}, {}, {} -- an open popup is destroyed with its scene, unanswered
-  G.scene = to or "SongSelector"
+  G.scene, G.entered = to or "SongSelector", G.clock
   emit("scene", G.scene)
 end
 
@@ -729,6 +743,9 @@ local function globals()
   P.share = function(text)
     needs("share", text, "string")
     G.shared[#G.shared + 1] = text
+  end
+  P.selected = function()
+    if G.scene == "SongSelector" and G.clock - G.entered >= FILLED then return options.songs[1].id, "IN" end
   end
   P.platform = "android"
   P.version = "1.13.1"
@@ -852,6 +869,7 @@ function bridge.frame(o)
   G.clock = G.clock + o.seconds
   if G.loading and G.clock >= G.loading.at then
     local next = G.loading
+    if next.level and G.covered() then error("the song list is off under the mod's screen: the song never starts", 0) end
     if not next.level then
       leave("SongSelector")
       if G.loading == next then next.level, next.at = true, G.clock + 1 end
