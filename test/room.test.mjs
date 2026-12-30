@@ -92,6 +92,20 @@ describe("a room", () => {
     mute.close();
   });
 
+  test("whose answer is cut short can't be reached either", async () => {
+    const torn = net.createServer((socket) => {
+      socket.on("error", () => {});
+      socket.once("data", () => socket.write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{", () => socket.destroy()));
+    }).listen(0, "127.0.0.1");
+    await once(torn, "listening");
+    const g = await play({ host: `127.0.0.1:${torn.address().port}` });
+    g.lua(`local net = require("net") net.told = { answers = 0 }
+      net.room("ZZZZZZ", function(room, why) net.told = { answers = net.told.answers + 1, room = room or false, why = why } end)`);
+    await until(() => g.lua(`return require("net").told.answers > 0`), { what: "the answer" });
+    expect(g.lua(`return require("net").told`)).toEqual({ answers: 1, room: false, why: "The 1v1 server can't be reached" });
+    torn.close();
+  });
+
   test("isn't entered from a room of the game's own multiplayer", async () => {
     const { code } = await open(server.url);
     const g = await play();

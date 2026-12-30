@@ -107,7 +107,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
       const said = (status, text) => closed || call("answered", { id, status, body: text });
       if (respond) return void setTimeout(() => said(200, JSON.stringify(respond(method, new URL(url).pathname))));
       fetch(local(url), { method, body: body || undefined, headers: body ? { "content-type": "application/json" } : {} })
-        .then(async (r) => said(r.status, await r.text()), () => said(0, ""));
+        .then(async (r) => [r.status, await r.text()]) // which may be cut short
+        .then(([status, text]) => said(status, text), () => said(0, ""));
     },
     connect(id, url) {
       const socket = new WebSocket(local(url));

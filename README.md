@@ -15,7 +15,8 @@ Phigros++ 1.13.1 or later on Android. iOS hasn't been tried. The pictures here a
    its code. Joining means you agree to its range.
 3. In the room, **Invite** sends a link and the code. Both press **Ready**.
 4. Pick and ban, 30 seconds a turn. Tap a chart, then the button.
-5. The songs start by themselves on both phones. Your opponent's score is on the left while you play.
+5. Press **Ready** before each song. Once both are, a heartbeat counts 3, 2, 1 and the song starts by itself on both
+   phones. Your opponent's score is on the left while you play.
 
 **Practice with a bot** plays a whole match with one phone.
 
@@ -41,6 +42,8 @@ In the game's settings, Phigros++ tab, under **1v1**:
 
 - **Show the opponent's score** while you play
 - **Share log**: what the mod did lately, to send with a report of a problem
+- **Check boss videos**: a text on how the game keeps the videos of its boss songs, to send to who makes the mod. It
+  only reads
 
 ## What it sends
 
@@ -85,7 +88,7 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-dem-nguoc-design.md)
   - [x] Duyệt tài liệu thiết kế
   - [x] Viết [kế hoạch lập trình](docs/superpowers/plans/2026-12-30-dem-nguoc.md)
-  - [ ] Lập trình và kiểm thử
+  - [x] Lập trình và kiểm thử
   - [ ] Thử trên điện thoại thật
 - [ ] Bản alpha.4: chuyển động, màu, âm thanh và PV boss
   - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
@@ -101,4 +104,4 @@ reviewed and asks to let it reach its server: agree to both.
 - Chạy test: `npm ci && npm test` trong `server/` và trong `test/` (cần cài cả hai, vì test của mod chạy server thật)
 - Vẽ thử màn hình: `cd test && node render.mjs all shots`
 
-Giấy phép: [AGPL-3.0](LICENSE).
+Giấy phép: [AGPL-3.0](LICENSE). Riêng tiếng nhịp tim (`mod/sounds/heartbeat.ogg`) do chủ dự án cung cấp và không thuộc giấy phép này.

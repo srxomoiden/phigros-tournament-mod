@@ -18,6 +18,10 @@ Kế hoạch và thiết kế không nói tới các điểm dưới đây, ho�
 | Tên tự đặt tối đa 16 ký tự, điểm trong bài cũng cắt tên ở 16 ký tự | Tên dài bị cắt |
 | Bản alpha không chống gian lận, điểm do máy mỗi người gửi | Người gian lận thắng |
 | Chưa thử trên iOS | Có thể không chạy |
+| Đếm ngược chiếm 4,6 giây trong 20 giây mà server cho để vào bài. Còn dưới 15 giây thì bỏ đếm, vào bài ngay | Máy tải bài chậm dễ bị tính là thoát hơn trước. Nhật ký ghi số giây để biết |
+| Đang chơi bài riêng, hoặc vừa mở lại game giữa lúc vào bài, thì không đếm | Người đó vào bài mà không nghe đếm |
+| Tiếng tim to bằng nguồn nhạc to nhất của menu, tắt nhạc thì tắt theo | Người tắt nhạc nhưng muốn nghe đếm thì không nghe được |
+| Không thấy màn tải sau 8 giây thì màn đen tự mờ đi | Trên máy rất chậm có thể thấy thoáng qua cảnh game đang đổi |
 
 ## Phải thử mới biết
 
@@ -25,6 +29,10 @@ Kế hoạch và thiết kế không nói tới các điểm dưới đây, ho�
 - Nhà mạng có chặn `workers.dev` không. Nếu có thì cần một tên miền riêng.
 - Các bước trong trang Cloudflare viết theo tài liệu của họ, tên nút có thể khác.
 - Lượt rà soát độc lập không so hình với bản vẽ, phần đó do người viết mã tự so.
+
+- Tiếng tim có khớp số trên loa thật và tai nghe không dây không: máy tính không thử được độ trễ.
+- Màn đen có liền mạch với màn tải thật của game không: game giả chỉ biết lúc nào màn tải hiện.
+- Nút **Check boss videos** thấy được gì. Video của game có thể chỉ nằm trong bộ nhớ khi đang ở đúng màn của nó.
 
 ## Không tốn gì nếu đổi
 
