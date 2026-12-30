@@ -66,12 +66,10 @@ local function report()
   if mine == "done" then return end
   if play.result then
     net.send({ t = "result", attempt = play.attempt, play = play.result })
-  elseif mine == "left" then
-    return
   elseif play.quit then
-    net.send({ t = "quit", attempt = play.attempt })
-  elseif play.started and mine == "starting" then
-    net.send({ t = "started", attempt = play.attempt })
+    if mine ~= "left" then net.send({ t = "quit", attempt = play.attempt }) end
+  elseif play.started and mine ~= "playing" then
+    net.send({ t = "started", attempt = play.attempt }) -- also after being taken for gone, on a phone slow to load it
   end
 end
 
@@ -208,10 +206,10 @@ function heard.state(m)
       told = range
       net.send({ t = "pool", range = m.range, charts = json.list(pool.charts(m.range[1], m.range[2])) })
     end
+  elseif (m.phase == "playing" or m.phase == "settling") and session.play and session.attempt == m.attempt and not play then
+    play = { attempt = m.attempt, result = session.play } -- the game closed right after the song
   elseif m.phase == "playing" and not (play and play.attempt == m.attempt) then
-    if session.play and session.attempt == m.attempt then
-      play = { attempt = m.attempt, result = session.play } -- the game closed right after the song
-    elseif mine == "starting" then
+    if mine == "starting" then
       begin(m)
     else
       play = { attempt = m.attempt, quit = true } -- the game closed during the song
@@ -224,6 +222,10 @@ function heard.state(m)
     end
   end
   report()
+  if m.phase == "settling" and mine == "done" and before and before.phase ~= "settling" and not MENUS[scene()] then
+    -- popups are for the menus, and there are 30 seconds to answer the one to come
+    toast(("%s left the song. Go back to the song list to choose what it counts for."):format(m.players[3 - m.you].name), 10)
+  end
   -- a song of their own, or one the match went on without
   if busy and playing() and not ending and not (play and play.on) and mine ~= "starting" then leave("Your match goes on") end
   match.changed()

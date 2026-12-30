@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { act, compare, due, LIMITS, totals, type Action, type Play, type Seat } from "../src/rules.ts";
-import { ALICE, at, BOB, Room } from "./help.ts";
+import { ALICE, at, BOB, other, Room } from "./help.ts";
 
 const SECOND = 1000, MINUTE = 60_000;
 
@@ -381,10 +381,31 @@ describe("the end", () => {
     expect(match.state.phase).toBe("choosing");
   });
 
-  test("leaving after it closes the room", () => {
+  test("leaving after it keeps it for the other, who may not have seen it yet", () => {
     const match = new Match().play(1, 2).play(1, 2).play(1, 2);
+    match.away(0);
     match.act(1, { t: "leave" });
+    match.wait(5 * MINUTE - 1);
+    match.back(0);
+    expect(match.state).toMatchObject({ phase: "over", winner: 1, why: "acc", players: [{ here: true }, { here: false }] });
+    match.act(0, { t: "rematch" });
+    expect(match.state.phase).toBe("over");
+    match.wait(1);
     expect(match.state).toMatchObject({ phase: "closed", winner: 1, why: "acc" });
+  });
+
+  test("the room closes once both left", () => {
+    for (const first of [0, 1] as const) {
+      const played = new Match().play(1, 2).play(1, 2).play(1, 2);
+      played.act(first, { t: "leave" });
+      played.act(other(first), { t: "leave" });
+      expect(played.state.phase).toBe("closed");
+      const left = new Match();
+      left.act(first, { t: "leave" });
+      expect(left.state.phase).toBe("over");
+      left.act(other(first), { t: "leave" });
+      expect(left.state.phase).toBe("closed");
+    }
   });
 });
 

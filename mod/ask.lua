@@ -1,5 +1,6 @@
 -- the mod's popups, one at a time and only in the menus: ask(options, done, valid), whose options are ui.confirm's.
 -- done(yes, text) gets what the player chose. one that's no longer valid() closes by itself, or never shows
+local log = require("log")
 local ui = phigrospp.ui
 
 local LOST = 5 -- seconds without a popup on screen after which the one asked for died with its scene
@@ -17,17 +18,18 @@ local function open(entry)
   entry.asked, since = true, now()
   local options = {}
   for key, value in pairs(entry.options) do options[key] = value end
+  options.progress = options.progress and log.guard(options.progress)
   -- answered once, though a popup taken for lost may still come
-  function options.done(yes, text)
+  options.done = log.guard(function(yes, text)
     if not drop(entry) or yes == nil then return end
     entry.done(yes, text)
-  end
+  end)
   ui.confirm(options)
 end
 
 on("scene", function() since = now() end)
 
-on("update", function()
+on("update", log.guard(function()
   local top = queue[1]
   while top and not top.asked and top.valid and not top.valid() do
     table.remove(queue, 1)
@@ -43,7 +45,7 @@ on("update", function()
   elseif now() - since > LOST then
     if useless then drop(top) else open(top) end
   end
-end)
+end))
 
 return function(options, done, valid)
   queue[#queue + 1] = { options = options, done = done or function() end, valid = valid }

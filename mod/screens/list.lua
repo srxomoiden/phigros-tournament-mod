@@ -1,5 +1,5 @@
 -- the open matches: join one, enter a code, make one, or practice
-local parts, text = require("screens.parts"), require("text")
+local log, parts, text = require("log"), require("screens.parts"), require("text")
 local C = phigrospp.ui.colours
 local at = parts.at
 
@@ -33,15 +33,15 @@ function list.draw(V, ctx)
     phigrospp.ui.rows(root, "phigros-1v1-rooms", phigrospp.ui.menuFont(), { 0, 150 }, { V.width, 740 }, {
       width = wide, height = 96, items = rooms or rooms == false and {} or nil,
       empty = rooms and "No match is open, create the first one" or "The 1v1 server can't be reached",
-      row = function(row, r)
+      row = log.guard(function(row, r)
         local ink = (r.playing or r.players > 1) and C.dim or C.white
         parts.avatar(row, { 22, 48 }, 60, r.host).color = { 1, 1, 1, ink[4] }
         parts.name(V, row, { 104, 48 }, 40, r.host, constant - 130, ink)
         V.text(row, { constant, 48 }, 36, text.range(r.range), ink)
         V.text(row, { songs, 48 }, 36, tostring(r.songs), ink)
         V.text(row, { wide - 54, 48 }, 32, players(r), ink, 5, { 1, 0.5 })
-      end,
-      tap = ctx.join,
+      end),
+      tap = log.guard(ctx.join),
     })
   end)
 

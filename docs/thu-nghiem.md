@@ -18,12 +18,15 @@ Mọi thứ dưới đây đã chạy đúng với một game giả và server t
 - [ ] **Practice with a bot** rồi **Start**: vào phòng chờ, bấm **Ready**
 - [ ] Chọn–cấm: chạm một bài, bấm **Pick** hoặc **Ban**. Đồng hồ chạy đều, máy tự chọn sau vài giây
 - [ ] Bấm **Ready** ở màn "Song 1 of 3": game tự vào đúng bài và đúng độ khó
+- [ ] Đếm số giây từ lúc màn "Song 1 of 3" tắt tới lúc nốt đầu tiên hiện ra. Quá 20 giây thì đối thủ sẽ thấy bạn như đã
+      thoát cho tới khi bạn vào được bài, và mình cần biết con số này
 - [ ] Trong bài: điểm hai bên hiện ở bên trái, không che nốt, không làm giật
 - [ ] Hết bài: màn kết quả của game hiện đủ, kỷ lục vẫn được lưu
 - [ ] **Quan trọng nhất:** quay về danh sách bài, màn tải phải tắt, rồi khoảng 2 giây sau hiện màn "Song 2 of 3". Nếu màn
       tải đứng mãi thì ghi lại, đây là chỗ dễ sai nhất
 - [ ] Đánh hết 3 bài: màn kết quả cộng đúng tổng Acc
 - [ ] **Rematch** đấu lại được, **Back to 1v1** về danh sách
+- [ ] Bấm nhanh hai lần vào **Ready**: vẫn là sẵn sàng, không bị hủy
 - [ ] Một trận nữa: thoát giữa bài, máy sẽ cho đánh lại bài đó
 
 ## 2. Với một người bạn ở mạng khác
@@ -33,6 +36,8 @@ Mọi thứ dưới đây đã chạy đúng với một game giả và server t
 - [ ] Trận 3 bài: hai máy vào bài cùng lúc, kết quả giống nhau ở hai bên
 - [ ] Trận 5 bài
 - [ ] Tắt mạng một máy khoảng 10 giây giữa bài rồi bật lại: vẫn đánh tiếp, kết quả vẫn được tính
+- [ ] Tắt mạng rồi đánh hết bài, tắt hẳn game, bật mạng và mở lại sau khoảng 40 giây: bài vừa đánh vẫn được tính
+- [ ] Bấm **Invite** rồi ở lại app chat vài phút: quay lại game vẫn thấy phòng
 - [ ] Một người thoát giữa bài: người kia đánh xong thì được hỏi **Count 0%** hay **Play again**. Thử cả hai
 - [ ] Tắt hẳn game giữa trận rồi mở lại: tự về trận đó
 - [ ] Chuyển sang app khác hơn 30 giây giữa bài: bài đó tính là thoát
@@ -41,6 +46,9 @@ Mọi thứ dưới đây đã chạy đúng với một game giả và server t
 ## Gửi lỗi
 
 1. Vào cài đặt của game, tab **Phigros++**, mục **1v1**, bấm **Share log** ngay sau khi gặp lỗi (tắt game là mất log).
-2. Gửi kèm: ảnh màn hình, lúc đó đang làm gì, tên máy và bản Android.
+2. Vào tab **Mods**, bấm **Share the log** để gửi thêm nhật ký của chính Phigros++. Nếu mod không hiện ra chút nào thì chỉ
+   có nhật ký này.
+3. Gửi kèm: ảnh màn hình, lúc đó đang làm gì, tên máy và bản Android.
 
-Log có mã phòng và id bài đã đánh, không có mã phiên hay thông tin tài khoản.
+Log của mod có mã phòng và id bài đã đánh, không có mã phiên hay thông tin tài khoản. Log của Phigros++ do game ghi, nên chỉ
+gửi cho người làm mod, đừng đăng công khai.

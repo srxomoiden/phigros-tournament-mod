@@ -107,6 +107,54 @@ describe("a song", () => {
     expect(bob.state.rounds[0].plays[0]).toMatchObject({ score: 985_000 });
   });
 
+  test("ended without a connection still counts when the game opens again while the other is asked about it", async () => {
+    const made = await chosen(), { g, bob } = made;
+    await begun(made);
+    result(bob, 98);
+    await g.see((s) => s.status[1] === "done");
+    g.drop();
+    g.finish(STATS);
+    const files = quit(g);
+    await bob.until((s) => s.phase === "settling");
+    const again = await play({ files });
+    again.match("resume()");
+    await bob.until((s) => s.rounds[0].plays[0]);
+    expect(bob.state).toMatchObject({ phase: "ready", round: 2 });
+    expect(bob.state.rounds[0].plays[0]).toMatchObject({ score: 985_000, zero: false });
+  });
+
+  test("that took longer than 20 seconds to load is played like any other", async () => {
+    const made = await chosen({}, { loading: 25 }), { g, bob } = made;
+    const { attempt } = g.state;
+    g.match("ready(true)");
+    pressReady(bob);
+    await bob.until((s) => s.phase === "playing");
+    bob.send({ t: "started", attempt: attempt + 1 });
+    await bob.until((s) => s.status[0] === "left");
+    await until(() => g.song);
+    await bob.until((s) => s.status[0] === "playing");
+    result(bob, 98);
+    await g.see((s) => s.status[1] === "done");
+    expect(g.song).toBeTruthy();
+    g.finish(STATS);
+    await g.see((s) => s.round === 2);
+    expect(g.state.rounds[0].plays[0]).toMatchObject({ score: 985_000 });
+  });
+
+  test("the other left is told on the game's result screen, where nothing can be asked", async () => {
+    const made = await chosen(), { g, bob } = made;
+    await begun(made);
+    bob.send({ t: "quit", attempt: 1 });
+    await g.see((s) => s.status[1] === "left");
+    expect(g.toasts).toEqual([]);
+    g.finish(STATS);
+    await g.see((s) => s.phase === "settling");
+    expect(g.toasts).toEqual(["Bob left the song. Go back to the song list to choose what it counts for."]);
+    g.emit("scene", "SongSelector");
+    await bob.until((s) => s.phase === "ready");
+    expect(g.toasts).toHaveLength(1);
+  });
+
   test("paused for 30 seconds in all, by the clock of the phone, is given up", async () => {
     const made = await chosen(), { g, bob } = made;
     await begun(made);

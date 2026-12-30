@@ -10,7 +10,7 @@ local EDGES = { open = { 1, 1, 1, 0.1 }, ban = { 1, 1, 1, 0.1 }, pick = { 1, 1, 
 local TAGS = { pick = { C.white, parts.BLACK }, ban = { { 0.165, 0.165, 0.18, 1 }, C.red }, decider = { C.gold, parts.BLACK } }
 
 local choosing = {}
-local chosen -- { turn =, card = } the chart tapped
+local chosen -- { moment =, card = } the chart tapped
 local edges, clock, bar, shown = {}, nil, nil, nil -- the pieces that change without being drawn again
 
 local function mine(s)
@@ -19,7 +19,7 @@ local function mine(s)
 end
 
 local function selected(s)
-  return chosen and chosen.turn == s.turn and mine(s) and s.cards[chosen.card].state == "open" and chosen.card or nil
+  return chosen and chosen.moment == parts.moment(s) and mine(s) and s.cards[chosen.card].state == "open" and chosen.card or nil
 end
 
 -- how much further left a slanted card is at a height
@@ -132,7 +132,7 @@ function choosing.draw(V, ctx)
       edges[i] = card(V, root, 218 + (i - 1) * (wide + gap), wide, c, s, function()
         local now = match.state
         if not now or not mine(now) or now.cards[i].state ~= "open" then return end
-        chosen = { turn = now.turn, card = i }
+        chosen = { moment = parts.moment(now), card = i }
         ctx.refresh()
       end)
     end)

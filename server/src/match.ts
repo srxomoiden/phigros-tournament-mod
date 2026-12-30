@@ -252,7 +252,7 @@ export class Match extends DurableObject<Env> {
   #announce() {
     const s = this.#state!;
     if (s.bot || !s.open) return;
-    const summary = s.phase === "closed" ? null : this.summary(), text = JSON.stringify(summary);
+    const summary = s.phase === "closed" || s.gone.includes(true) ? null : this.summary(), text = JSON.stringify(summary);
     if (text === this.#announced.text && Date.now() - this.#announced.at < ANNOUNCE) return;
     if (!summary && !this.#announced.text && s.phase !== "closed") return; // nobody came yet
     this.#announced = { text, at: Date.now() };

@@ -14,7 +14,14 @@ local LOW, HIGH, WIDER = 10, 180, 10 -- constants a range goes to, and how much 
 local CODE, LETTERS = 6, "^[2-9A-HJ-KM-NP-Z]+$" -- a room's code
 
 local screens = {}
-local V = ui.view("phigros-1v1")
+local view = ui.view("phigros-1v1")
+-- the game runs these later, by itself: a mistake in one would only be in its own log, and the mod's is the one to send
+local V = setmetatable({
+  part = function(name, key, draw) view.part(name, key, log.guard(draw)) end,
+  tappable = function(shape, fn) view.tappable(shape, log.guard(fn)) end,
+  action = function(root, pos, size, label, fn, lit) return view.action(root, pos, size, label, fn and log.guard(fn), lit) end,
+  back = function(root, fn) view.back(root, log.guard(fn)) end,
+}, { __index = view })
 local DRAWN = { list = require("screens.list"), create = create, waiting = require("screens.waiting"), choosing = require("screens.choosing"),
   between = require("screens.between"), result = require("screens.result") }
 local ctx = { match = match } -- what the screens are drawn from, and what they do

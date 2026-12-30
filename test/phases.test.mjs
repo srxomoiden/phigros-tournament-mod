@@ -24,6 +24,7 @@ describe("the waiting room", () => {
     expect(g.said).toEqual([{ t: "ready", ready: true }]);
     g.tell(state("waiting", { players: [{ ...LUMI, ready: true, told: true }, { ...KAITO, ready: false, told: true }] }));
     has(g, "Waiting for Kaito_Mochi to be ready.");
+    g.tick(1);
     press(g, "Cancel");
     expect(g.said[1]).toEqual({ t: "ready", ready: false });
   });
@@ -145,6 +146,20 @@ describe("picks and bans", () => {
     expect(h.said).toEqual([]);
   });
 
+  test("start with nothing chosen in a rematch", async () => {
+    const g = await stage();
+    g.tell(state("choosing", { left: 30_000 }));
+    press(g, "Glass Meridian");
+    g.tell(SCENES.won.state);
+    g.tick(1);
+    g.tell(state("choosing", { left: 30_000, attempt: 3 }));
+    g.tick(1);
+    expect(g.tap("Pick", 3)).toBe(false);
+    press(g, "Glass Meridian");
+    press(g, "Pick", 3);
+    expect(g.said).toEqual([{ t: "choose", turn: 1, card: 1 }]);
+  });
+
   test("of the other can only be watched", async () => {
     const g = await scene("theirs");
     has(g, "Kaito_Mochi is banning", "Banning", "Waiting");
@@ -180,6 +195,20 @@ describe("picks and bans", () => {
     waited.tick(6);
     has(waited, "Song 1 of 5");
   });
+});
+
+test.each(["waiting", "between"])("a second tap on Ready doesn't cancel it (%s)", async (name) => {
+  const g = await scene(name);
+  const { x, y, w, h } = g.scan().findLast((p) => p.text === "Ready");
+  const tap = () => (g.touch(x + w / 2, y + h / 2), g.tick(0.1));
+  tap();
+  const s = SCENES[name].state;
+  g.tell({ ...s, players: [{ ...s.players[0], ready: true }, { ...s.players[1], ready: false }] });
+  tap();
+  expect(g.said).toEqual([{ t: "ready", ready: true }]);
+  g.tick(1);
+  tap();
+  expect(g.said[1]).toEqual({ t: "ready", ready: false });
 });
 
 describe("between two songs", () => {
@@ -238,6 +267,19 @@ describe("an opponent who left the song", () => {
     }
   });
 
+  test("is judged in each match, whose songs count from 1 again", async () => {
+    const g = await scene("settling");
+    g.answer(true);
+    g.tick(1);
+    g.lua(`require("match").leave()`);
+    g.tick(1);
+    g.lua(`require("match").enter("AAAAAA", "other") require("net").on.message({ t = "welcome", token = "other" })`);
+    g.tell({ ...state("waiting"), code: "AAAAAA" });
+    g.tell({ ...SCENES.settling.state, code: "AAAAAA" });
+    g.tick(1);
+    expect(g.popup?.title).toBe("Kaito_Mochi left the song");
+  });
+
   test("is no more to judge once the time is up", async () => {
     const g = await scene("settling");
     g.tell(state("ready", { left: 60_000, turn: 5, round: 3, attempt: 3, rounds: rounds(3, [99.1, 99.62], [99.54, 98.85]), totals: [198.64, 198.47] }));
@@ -251,6 +293,25 @@ describe("an opponent who left the song", () => {
     expect(g.popup).toBeNull();
     has(g, "You left the song", "Kaito_Mochi picks: play it again, or 0% for you. 0:27");
   });
+});
+
+test.each(["100%", "%d", "50% off", "Kai%s"])("a player named %j", async (name) => {
+  const players = [LUMI, { ...KAITO, name }];
+  const g = await stage();
+  g.tell({ ...SCENES.judged.state, players });
+  g.tick(1);
+  has(g, `${name} picks: play it again, or 0% for you. 0:26`);
+  g.tell({ ...SCENES.playing.state, status: ["left", "playing"], players });
+  g.tick(1);
+  has(g, `${name} picks what it counts for once they're done`);
+  g.tell({ ...SCENES.settling.state, players });
+  g.tick(1);
+  expect(g.popup.title).toBe(`${name} left the song`);
+  for (const each of ["waiting", "choosing", "theirs", "between", "between5", "playing", "won", "left"]) {
+    g.tell({ ...SCENES[each].state, players: SCENES[each].state.players.map((p, i) => (i ? { ...p, name } : p)) });
+    g.tick(1);
+    expect(g.texts().some((t) => t.includes(name)), each).toBe(true);
+  }
 });
 
 describe("the result", () => {

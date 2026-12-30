@@ -7,6 +7,7 @@ import { ALICE, at, POOL, Room } from "./help.ts";
 class Practice extends Room {
   constructor(options: ConstructorParameters<typeof Room>[0] = {}) {
     super(options);
+    this.state = { ...this.state, bot: true };
     this.act(0, { t: "join", player: ALICE });
     this.act(1, { t: "join", player: BOT });
   }
@@ -136,6 +137,14 @@ describe("the bot", () => {
     away.act(0, { t: "here", here: false });
     away.let(20 * 60_000);
     expect(away.state.phase).toBe("closed");
+    const over = picked();
+    for (let i = 0; i < 5 && over.state.phase !== "over"; i++) {
+      over.start();
+      over.act(0, { t: "result", ...over.human, play: at(98) });
+      over.let(0);
+    }
+    over.act(0, { t: "leave" });
+    expect(over.state.phase).toBe("closed");
   });
 
   test.each([3, 5] as const)("plays matches of %i songs to their end, and rematches", (songs) => {

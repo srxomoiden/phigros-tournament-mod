@@ -134,6 +134,7 @@ Mở lại game khi trận chưa kết thúc thì mod tự đưa về trận đ�
 - Chủ phòng thoát ở phòng chờ thì phòng đóng. Khách thoát thì phòng mở lại. Phòng không có khách sau 15 phút thì đóng.
   **[tự chọn]**
 - Đang ngồi trong phòng multiplayer có sẵn thì mod yêu cầu rời phòng đó trước, vì nó chặn lệnh vào bài.
+- Sau trận, một người rời đi thì phòng còn 5 phút, để người đang mất mạng quay lại vẫn xem được kết quả.
 - Sau trận, cả hai bấm Rematch thì đấu lại ngay với cùng luật: tung đồng xu và bốc bài mới.
 
 **Tên người chơi** lấy từ hồ sơ phigros.tools (`tên#số`). Chưa có hồ sơ thì mod hỏi một tên và lưu lại, không có `#số`.

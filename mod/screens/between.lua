@@ -6,7 +6,7 @@ local at = parts.at
 local SETTLE = 30000 -- ms
 
 local between = {}
-local asked -- the attempt a question was asked for
+local asked -- the song a question was asked for
 local under, live, sum -- the text with the clock in it, the other's accuracy and total while they play
 
 local function best(card)
@@ -18,8 +18,8 @@ end
 -- the other left the song: 0% for them, or the song again. the server takes the second when nothing's chosen in time
 local function judge(match)
   local s = match.state
-  if s.phase ~= "settling" or s.status[s.you] ~= "done" or s.status[3 - s.you] ~= "left" or asked == s.attempt then return end
-  asked = s.attempt
+  if s.phase ~= "settling" or s.status[s.you] ~= "done" or s.status[3 - s.you] ~= "left" or asked == parts.moment(s) then return end
+  asked = parts.moment(s)
   local name = s.players[3 - s.you].name
   local title = parts.name_of(s.cards[s.rounds[s.round].card])
   local function message(left)
@@ -32,7 +32,7 @@ local function judge(match)
       return left / SETTLE, message(left)
     end }, function(yes) match.settle(not yes) end, function()
     local now = match.state
-    return now ~= nil and now.phase == "settling" and now.attempt == s.attempt
+    return now ~= nil and now.phase == "settling" and parts.moment(now) == parts.moment(s)
   end)
 end
 
@@ -60,16 +60,17 @@ local function lead(s)
   return ("You %s by %s%s"):format(by > 0 and "lead" or "trail", far, when)
 end
 
--- what's waited for: a line, another whose clock runs when it has a %s, and what the button does
-local function status(s, match)
+-- what's waited for: a line, another whose clock runs when it has a %s, and whether there's a button to be ready
+local function status(s)
   local me, other = s.players[s.you], s.players[3 - s.you]
+  local name = other.name:gsub("%%", "%%%%") -- in the second line, which has the clock put in later
   if s.phase == "ready" then
     local ready = other.ready and ("%s is ready"):format(other.name) or ("%s isn't ready yet"):format(other.name)
     if not other.here then return ("Waiting for %s to come back"):format(other.name), "They have 2 minutes", "ready" end
     return ready, s.left and "Starts by itself in %s" or "Connecting again...", "ready"
   elseif s.status[s.you] == "left" then
-    if s.phase == "playing" then return "You left the song", ("%s picks what it counts for once they're done"):format(other.name) end
-    return "You left the song", ("%s picks: play it again, or 0%%%% for you. %%s"):format(other.name)
+    if s.phase == "playing" then return "You left the song", ("%s picks what it counts for once they're done"):format(name) end
+    return "You left the song", ("%s picks: play it again, or 0%%%% for you. %%s"):format(name)
   elseif s.phase == "settling" then
     return ("%s left the song"):format(other.name), "Played again in %s"
   end
@@ -133,18 +134,13 @@ function between.draw(V, ctx)
     V.text(root, at(x + 220, 658), 28, accuracy and ("Your best %s"):format(text.accuracy(accuracy)) or "You haven't played it yet", C.dim)
   end)
 
-  local line, clock, button = status(s, match)
+  local line, clock, button = status(s)
   V.part("foot", ("%s\n%s\n%s"):format(line, clock, button and s.players[mine].ready), function(root)
     local right = button and V.width - 430 or V.width - 80
     local room = right - (short and 100 or 720) -- beside who leads
     V.text(root, at(right, 954), 30, line, C.white, 5, { 1, 0.5 }, room)
     under = { text = V.text(root, at(right - 8, 996), 28, "", C.dim, 5, { 1, 0.5 }), says = clock }
-    if not button then return end
-    if s.players[mine].ready then
-      V.action(root, at(V.width - 400, 936), 320, "Cancel", function() match.ready(false) end)
-    else
-      parts.go(V, root, "Ready", function() match.ready(true) end)
-    end
+    if button then parts.ready(V, root, match, s.players[mine].ready, true) end
   end)
   between.frame(V, ctx)
   judge(match)

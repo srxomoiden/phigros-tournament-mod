@@ -200,6 +200,19 @@ describe("the rooms", () => {
     expect((await join(server.url, newer.code, newer.token)).error).toBe("gone");
   });
 
+  test("whose match one player left for good aren't", async () => {
+    const [a, b, code] = await pair(server.url);
+    ready(a, b);
+    await until(async () => (await listed(code))?.playing, "the match");
+    a.send({ t: "leave" });
+    await b.until((s) => s.phase === "over");
+    await until(async () => !(await listed(code)), "leaving the list");
+    expect(b.state).toMatchObject({ winner: 2, why: "left" });
+    b.send({ t: "leave" });
+    await until(() => b.closed, "closing");
+    expect((await fetch(`${server.url}/rooms/${code}`)).status).toBe(404);
+  });
+
   test("with a code only and with the bot aren't", async () => {
     const hidden = await open(server.url, { open: false }), bot = await open(server.url, { bot: true });
     for (const { code, token } of [hidden, bot]) await join(server.url, code, token);

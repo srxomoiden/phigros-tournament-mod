@@ -774,7 +774,7 @@ local function globals()
     if not s or not s.charts[level] then error("no song has this id and difficulty", 0) end
     G.played[#G.played + 1] = { id = id, level = level, mods = mods or 0 }
     if G.song then leave("SongSelector") end
-    G.loading = { at = G.clock + 1, song = { id = id, name = s.name, difficulty = level, level = "15", composer = s.composer,
+    G.loading = { at = G.clock + options.loading / 2, song = { id = id, name = s.name, difficulty = level, level = "15", composer = s.composer,
       mirror = false, notes = options.notes or 1000 } }
   end
   P.pausing = function(on)
@@ -891,7 +891,7 @@ function bridge.frame(o)
     if next.level and G.covered() then error("the song list is off under the mod's screen: the song never starts", 0) end
     if not next.level then
       leave("SongSelector")
-      if G.loading == next then next.level, next.at = true, G.clock + 1 end
+      if G.loading == next then next.level, next.at = true, G.clock + options.loading / 2 end
     else
       clear()
       G.loading, G.scene = nil, "Level"

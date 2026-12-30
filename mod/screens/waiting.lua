@@ -89,11 +89,7 @@ function waiting.draw(V, ctx)
     if widen then
       V.action(root, at(V.width - 720, 936), 300, "Widen range", ctx.widen)
     end
-    if me.ready then
-      V.action(root, at(V.width - 400, 936), 320, "Cancel", function() match.ready(false) end)
-    else
-      parts.go(V, root, "Ready", able and function() match.ready(true) end or nil)
-    end
+    parts.ready(V, root, match, me.ready, able)
   end)
 end
 

@@ -4,6 +4,8 @@ local text = require("text")
 local ui = phigrospp.ui
 local C = ui.colours
 
+local TWICE = 0.7 -- seconds between two taps meant as one
+
 local parts = { SLOPE = CS.SettingItemsManager.InverseSlope, OWN = { 1, 1, 1, 0.18 }, BLACK = { 0, 0, 0, 1 } }
 
 function parts.at(x, y) return { x, 1080 - y } end
@@ -58,6 +60,15 @@ function parts.go(V, root, label, fn, colour, ink)
   if fn then V.tappable(shape, fn) end
 end
 
+-- Ready, then Cancel in its place once the server knows. a finger tapping Ready twice doesn't mean the second
+function parts.ready(V, root, match, on, able)
+  if not on then return parts.go(V, root, "Ready", able and function() match.ready(true) end or nil) end
+  local drawn = now()
+  V.action(root, at(V.width - 400, 936), 320, "Cancel", function()
+    if now() - drawn >= TWICE then match.ready(false) end
+  end)
+end
+
 -- one of a few choices, white when it's the one
 function parts.choice(V, root, x, y, width, title, note, on, fn)
   local shape = parts.bar(root, x, y, width, 132, on and C.white or C.faint)
@@ -110,6 +121,9 @@ function parts.level(V, root, x, y, width, height, card, alpha)
   return V.plate(root, at(x, y), { width, height }, { colour[1], colour[2], colour[3], alpha or 1 }, size,
     ("%s %s"):format(card.level, text.constant(card.constant)), { 1, 1, 1, alpha or 1 })
 end
+
+-- the song being chosen or played: attempts count from 0 again in each room, turns in each match
+function parts.moment(state) return ("%s %d %d"):format(state.code, state.attempt, state.turn) end
 
 -- how the player of a place sees a match: themselves first
 function parts.sides(state) return state.you, 3 - state.you end

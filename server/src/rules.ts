@@ -32,6 +32,8 @@ export type State = Settings & {
   winner: Seat | "draw" | null;
   why: "acc" | "score" | "tiebreak" | "left" | null;
   rematch: [boolean, boolean];
+  /** who left the match for good */
+  gone: [boolean, boolean];
 };
 
 export type Action =
@@ -59,7 +61,7 @@ export const LIMITS = {
   lost: 30_000, // the same, without a connection
   ask: 30_000, // to say what's done of a song the other left
   away: 120_000, // for one to be away out of a song
-  both: 300_000, // for both to be, or the host of a waiting room
+  both: 300_000, // for both to be, or the host while a guest waits. also for one to see the result after the other left
   empty: 900_000, // for a room to wait for a guest
 };
 export type Limits = typeof LIMITS;
@@ -88,6 +90,7 @@ export function create(settings: Settings, now: number): State {
   return {
     ...settings, phase: "waiting", since: now, deadline: null, players: [null, null], first: 0, cards: [], turn: 0, rounds: [],
     round: 0, attempt: 0, status: ["starting", "starting"], winner: null, why: null, rematch: [false, false],
+    gone: [false, false],
   };
 }
 
@@ -143,6 +146,7 @@ function copy(s: State): State {
     rounds: s.rounds.map((r) => ({ ...r, plays: [...r.plays] })),
     status: [...s.status],
     rematch: [...s.rematch],
+    gone: [...s.gone],
   };
 }
 
@@ -281,9 +285,11 @@ function timers(s: State, limits: Limits): Timer[] {
   const [host, guest] = s.players;
   const close = (_: State, env: Env) => enter(s, "closed", env.now);
   if (s.phase === "waiting") {
-    if (!host?.here) add((host?.since ?? s.since) + limits.both, close);
     if (!guest) add(s.since + limits.empty, close);
-    else if (!guest.here) add(guest.since + limits.away, vacate);
+    else {
+      if (!host?.here) add(Math.max(host?.since ?? s.since, guest.since) + limits.both, close);
+      if (!guest.here) add(guest.since + limits.away, vacate);
+    }
   }
   if (s.phase === "choosing") {
     add(s.deadline!, (s, env) => {
@@ -298,6 +304,7 @@ function timers(s: State, limits: Limits): Timer[] {
       add(Math.max(s.since, alone) + limits.away, (s, env) => finish(s, host.here ? 0 : 1, "left", env));
     }
   }
+  for (const who of SEATS) if (s.phase === "over" && s.gone[who]) add(s.players[who]!.since + limits.both, close);
   if (s.phase === "ready" && s.deadline !== null) add(s.deadline, go);
   if (s.phase === "settling") add(s.deadline!, prepare);
   if (s.phase === "playing") {
@@ -338,6 +345,7 @@ export function act(state: State, who: Seat | null, action: Action, env: Env): S
 
 function perform(s: State, who: Seat, action: Exclude<Action, { t: "time" }>, env: Env): boolean {
   const me = s.players[who], waiting = s.phase === "waiting";
+  if (s.gone[who]) return false;
   if (action.t === "join") {
     if (!me && !waiting) return false;
     s.players[who] = { ...action.player, ready: me?.ready ?? false, pool: me?.pool ?? null, here: me?.here ?? false, since: env.now };
@@ -409,11 +417,12 @@ function perform(s: State, who: Seat, action: Exclude<Action, { t: "time" }>, en
       begin(s, env);
       return true;
     case "leave":
-      if (s.phase === "over" || waiting && who === 0) enter(s, "closed", env.now);
-      else if (waiting) vacate(s, env);
+      if (waiting && who === 1) vacate(s, env);
+      else if (waiting || s.phase === "over" && (s.bot || s.gone[other(who)])) enter(s, "closed", env.now);
       else {
+        s.gone[who] = true;
         Object.assign(me, { here: false, since: env.now });
-        finish(s, other(who), "left", env);
+        if (s.phase !== "over") finish(s, other(who), "left", env); // else the other may still have to see the result
       }
       return true;
   }

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { begun, chosen, play, room, server, session, STATS } from "./duel.mjs";
+import { begun, chosen, play, quit, room, server, session, STATS } from "./duel.mjs";
 import { until } from "./game.mjs";
 import { open, result } from "../server/test/player.ts";
 
@@ -43,15 +43,39 @@ test("a result stays on screen once the other is gone", async () => {
   expect(g.state).toMatchObject({ winner: 2, why: "acc" });
   expect(session(g)).toBeTruthy();
   bob.send({ t: "leave" });
-  await until(() => g.match("closed"));
-  expect(g.state.phase).toBe("over");
-  expect(session(g)).toBeUndefined();
+  await g.see((s) => !s.players[1].here);
+  expect(g.state).toMatchObject({ phase: "over", winner: 2 });
   expect(g.popup).toBeNull();
+  g.match("leave()");
+  expect(session(g)).toBeUndefined();
   const { code } = await open(server.url);
   g.match(`enter("${code}")`); // another room, straight from the result
   await g.see((s) => s.code === code && s.phase === "waiting");
   g.match("leave()");
   expect(g.state).toBeUndefined();
+});
+
+test("who won is told to a player who was gone when the match ended, though the other left since", async () => {
+  for (const closed of [true, false]) {
+    const made = await chosen(), { g, bob } = made;
+    for (let round = 1; round <= 3; round++) {
+      await begun(made);
+      g.finish(STATS);
+      if (round < 3) result(bob, 99);
+      await g.see((s) => (round < 3 ? s.round > round : s.status[0] === "done"));
+      g.emit("scene", "SongSelector");
+    }
+    const files = closed ? quit(g) : g.drop();
+    result(bob, 90);
+    await bob.until((s) => s.phase === "over");
+    bob.send({ t: "leave" });
+    await until(() => bob.closed);
+    const back = closed ? await play({ files }) : g;
+    if (closed) back.match("resume()");
+    await back.see((s) => s.phase === "over");
+    expect(back.state).toMatchObject({ winner: 1, why: "acc", players: [{ here: true }, { here: false }] });
+    expect([back.popup, back.toasts]).toEqual([null, []]);
+  }
 });
 
 test("nothing is resumed without a match, or with one long gone", async () => {

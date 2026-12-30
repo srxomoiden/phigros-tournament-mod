@@ -66,7 +66,7 @@ from GitHub** in the Mods tab. The first release isn't out yet.
 - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-dau-nhanh-1v1-design.md)
 - [x] Duyệt tài liệu thiết kế
 - [x] Viết [kế hoạch lập trình](docs/superpowers/plans/2026-12-30-dau-nhanh-1v1.md)
-- [ ] Lập trình và kiểm thử
+- [x] Lập trình và kiểm thử
   - [x] Server tối thiểu, chạy test tự động trên GitHub
   - [x] Mod thử máy: kiểm tra kết nối, hồ sơ và danh sách bài trên điện thoại, cùng một game giả để chạy mã mod khi thử
   - [x] Luật bốc, chọn, cấm và tính điểm, thử bằng 8.000 trận ngẫu nhiên
@@ -74,7 +74,7 @@ from GitHub** in the Mods tab. The first release isn't out yet.
   - [x] Các màn hình trong game
   - [x] Điểm hai bên khi đang đánh, cài đặt, và trận trọn vẹn giữa hai bản mod qua server thật
   - [x] [Danh sách thử trên máy thật](docs/thu-nghiem.md)
-  - [ ] Rà soát độc lập
+  - [x] Rà soát độc lập và sửa các lỗi tìm được
 - [ ] Bản alpha đầu tiên
 
 ## Tài liệu

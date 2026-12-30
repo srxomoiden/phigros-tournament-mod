@@ -169,13 +169,13 @@ describe("picks and bans", () => {
 });
 
 describe("the waiting room", () => {
-  test("waits 5 minutes for its host, and lets a guest in meanwhile", () => {
+  test("waits for its host, who may be in a chat to invite, and lets a guest in meanwhile", () => {
     const room = new Room();
     room.act(0, { t: "join", player: ALICE });
     room.act(0, { t: "here", here: false });
-    room.wait(2 * MINUTE);
+    room.wait(14 * MINUTE);
     expect(room.act(1, { t: "join", player: BOB })).toBe(true);
-    room.wait(2.9 * MINUTE);
+    room.wait(4.9 * MINUTE);
     room.act(0, { t: "join", player: ALICE });
     room.wait(60 * MINUTE);
     expect(room.state).toMatchObject({ phase: "waiting", players: [{ name: "Alice", here: true }, { name: "Bob", here: true }] });
@@ -186,7 +186,7 @@ describe("the waiting room", () => {
 
   test("closes when its host never comes", () => {
     const room = new Room();
-    room.wait(5 * MINUTE - 1);
+    room.wait(15 * MINUTE - 1);
     expect(room.state.phase).toBe("waiting");
     room.wait(1);
     expect(room.state.phase).toBe("closed");
