@@ -127,7 +127,7 @@ end
 
 local G = { clock = 0, scene = "", entered = 0, events = {}, timers = {}, errors = {}, logs = {}, toasts = {}, popups = {},
   asked = {}, played = {}, shared = {}, settings = {}, buttons = {}, shortcuts = {}, sockets = {}, requests = {},
-  canvases = {}, spinning = 0, pausing = true, fields = {}, coroutines = 0 }
+  canvases = {}, made = 0, spinning = 0, pausing = true, fields = {}, coroutines = 0 }
 
 local function fault(err)
   err = tostring(err) .. "\n" .. debug.traceback("", 2)
@@ -169,7 +169,7 @@ end
 -- under it), its component (what it draws) and its GameObject
 local Face = { __metatable = false }
 local PARTS = { transform = "anchoredPosition sizeDelta rect parent SetAsLastSibling name",
-  gameObject = "SetActive name", component = "" }
+  gameObject = "SetActive AddComponent name", component = "" }
 for which, list in pairs(PARTS) do
   PARTS[which] = {}
   for key in list:gmatch("%a+") do PARTS[which][key] = true end
@@ -195,6 +195,7 @@ end
 local function node(kind, name, parent, pos, size, pivot)
   local raw = { kind = kind, name = name, parent = parent, pos = pos or { 0, 0 }, size = size or { 0, 0 },
     pivot = pivot or { 0, 0 }, children = {}, props = {}, faces = {}, alive = true }
+  G.made = G.made + 1
   if parent then parent.children[#parent.children + 1] = raw end
   return raw
 end
@@ -215,6 +216,10 @@ end
 
 local METHODS = {
   SetActive = function(t, on) part(t, "SetActive").hidden = not on end,
+  AddComponent = function(t, class)
+    if class ~= "Mask" then error("the fake game adds no " .. tostring(class), 2) end
+    part(t, "AddComponent").masks = true
+  end,
   SetAsLastSibling = function(t)
     local raw = part(t, "SetAsLastSibling")
     local siblings = raw.parent.children
@@ -424,7 +429,7 @@ function kit.cover(parent, name, pos, size, id, level, sharp)
   needs("ui.cover's song", id, "string")
   local n = kit.bar(parent, name, pos, size, C.dark)
   local raw = rawget(n, "raw")
-  raw.kind, raw.cover, raw.level, raw.sharp = "cover", id, level, sharp
+  raw.kind, raw.cover, raw.level, raw.sharp, raw.masks = "cover", id, level, sharp, true
   return n
 end
 function kit.avatar(parent, name, pos, size, key)
@@ -653,10 +658,11 @@ local function classes()
   local function space(prefix, from)
     return setmetatable({}, { __index = function(_, key)
       if from[key] == nil then error(("the fake game has no CS.%s%s"):format(prefix, key), 2) end
-      reaches(prefix .. key)
+      if key ~= "UI" then reaches(prefix .. key) end
       return from[key]
     end })
   end
+  UE.UI = space("UnityEngine.UI.", { Mask = "Mask" })
   local unity = space("UnityEngine.", UE)
   local top = space("", { SettingItemsManager = { InverseSlope = SLOPE }, SongSelector = "SongSelector",
     ChapterSelector = "ChapterSelector" })
@@ -717,6 +723,7 @@ local function globals()
     rks = function() return options.rks end,
     appearance = function() return { avatar = options.avatar or "", background = "" } end,
     songs = function() return options.songs end,
+    records = function() return options.records or {} end,
     song = function(id)
       for _, s in ipairs(options.songs) do
         if s.id == id then return s end
@@ -940,7 +947,9 @@ function bridge.popup()
   local top = G.popups[#G.popups]
   if not top then return nil end
   local o = top.options
-  return { title = o.title, message = o.message, yes = o.yes == nil and "OK" or o.yes, no = o.no == nil and "Cancel" or o.no,
+  local done, message
+  if o.progress then done, message = o.progress() end
+  return { title = o.title, message = message or o.message, progress = done, yes = o.yes == nil and "OK" or o.yes, no = o.no == nil and "Cancel" or o.no,
     input = o.input, value = o.value, danger = o.danger, count = #G.popups }
 end
 
@@ -969,7 +978,8 @@ function bridge.scan()
     found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = raw.size[1], h = raw.size[2], pivot = raw.pivot,
       text = p.text, size = p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
       avatar = raw.avatar, font = p.font, tap = raw.tap ~= nil, parent = raw.parent and raw.parent.name,
-      order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil, clips = raw.clips }
+      within = raw.parent and raw.parent.masks and { corner(raw.parent) } or nil,
+      frame = raw.parent and raw.parent.masks and raw.parent.size or nil, order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil, clips = raw.clips }
   end)
   return found
 end
@@ -1030,7 +1040,7 @@ end
 
 function bridge.state()
   return { clock = G.clock, scene = G.scene, played = json.list(G.played), toasts = json.list(G.toasts), shared = json.list(G.shared),
-    errors = json.list(G.errors), logs = json.list(G.logs), pausing = G.pausing, song = G.song, files = options.files,
+    made = G.made, errors = json.list(G.errors), logs = json.list(G.logs), pausing = G.pausing, song = G.song, files = options.files,
     loading = G.loading ~= nil }
 end
 

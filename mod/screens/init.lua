@@ -1,5 +1,6 @@
 -- the mod's screens over the game's menus. which one shows follows the match, else the page the player opened
-local ask, log, match, me, net, text = require("ask"), require("log"), require("match"), require("me"), require("net"), require("text")
+local ask, config, log, match = require("ask"), require("config"), require("log"), require("match")
+local me, net, text = require("me"), require("net"), require("text")
 local create = require("screens.create")
 local ui = phigrospp.ui
 
@@ -8,15 +9,19 @@ local REFRESH = 4 -- seconds between two reads of the open rooms
 -- how long the game's loading screen may stay once the song list filled in: until 1 s of loading passed, then a fade of
 -- 0.67 s. it waits for the list, which is off under a screen
 local LOADED = 2
+local SET = 5 -- seconds the picks and bans stay once they're made
+local LOW, HIGH, WIDER = 10, 180, 10 -- constants a range goes to, and how much further each time it's widened
 local CODE, LETTERS = 6, "^[2-9A-HJ-KM-NP-Z]+$" -- a room's code
 
 local screens = {}
 local V = ui.view("phigros-1v1")
-local DRAWN = { list = require("screens.list"), create = create }
+local DRAWN = { list = require("screens.list"), create = create, waiting = require("screens.waiting"), choosing = require("screens.choosing"),
+  between = require("screens.between"), result = require("screens.result") }
 local ctx = { match = match } -- what the screens are drawn from, and what they do
 local page -- "list", "create" or nothing
 local stale, filled = true, nil -- whether something changed since it was drawn, when the song list filled in
 local reading = false
+local before, set -- the phase last seen, until when the picks and bans made are shown
 
 -- the screen for a match's state, else for the page opened. nothing while a song is played
 function screens.which(state, opened)
@@ -73,8 +78,26 @@ on("scene", log.guard(function()
   screens.refresh()
 end))
 
+-- what's shown now: the picks and bans stay a moment when the songs are set
+local function current()
+  local s = match.state
+  local phase = s and s.phase
+  if phase ~= before then
+    set = before == "choosing" and phase == "ready" and now() + SET or nil
+    before = phase
+    screens.refresh()
+  end
+  if set and now() < set then return "choosing" end
+  return screens.which(s, page)
+end
+
+function ctx.go_on()
+  set = nil
+  screens.refresh()
+end
+
 on("update", log.guard(function()
-  local screen = screens.which(match.state, page)
+  local screen = current()
   if not screen or not DRAWN[screen] or not placed() then return V.hide() end
   local drawn = DRAWN[screen]
   if stale or V.shown() ~= screen then
@@ -87,6 +110,42 @@ on("update", log.guard(function()
 end))
 
 match.changed = screens.refresh
+
+-- in a room --------------------------------------------------------------------------------------------------------------
+
+-- out of the match and back to the list
+function ctx.back()
+  match.leave()
+  ctx.go("list")
+end
+
+-- the back arrow of a room, which asks first when it matters to someone
+function ctx.leave()
+  local s = match.state
+  local other = s.players[3 - s.you]
+  if s.phase == "waiting" and not other then return ctx.back() end
+  local started = s.phase ~= "waiting"
+  ask({ title = started and "Leave the match?" or "Leave the room?", yes = "Leave", danger = true,
+    message = started and ("%s wins if you leave now."):format(other.name)
+      or s.you == 1 and "The room closes when its host leaves." or "You can join it again from the list or with its code." },
+    function(yes)
+      if yes then ctx.back() end
+    end, function()
+      local now = match.state
+      return now ~= nil and now.code == s.code and (now.phase ~= "waiting") == started and now.phase ~= "over"
+    end)
+end
+
+function ctx.invite()
+  local s = match.state
+  phigrospp.share(("1v1 on Phigros++: constant %s, %d songs.\nhttps://%s/r/%s\nOr enter the code %s in 1v1."):format(
+    text.range(s.range), s.songs, config.host, s.code, s.code))
+end
+
+function ctx.widen()
+  local range = match.state.range
+  match.range(math.max(LOW, range[1] - WIDER), math.max(range[2], math.min(HIGH, range[2] + WIDER)))
+end
 
 -- joining ------------------------------------------------------------------------------------------------------------
 

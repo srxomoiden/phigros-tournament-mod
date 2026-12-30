@@ -1,13 +1,14 @@
-// draws the mod's screens as they are on a phone: node render.mjs <screen, or all> [folder] [the game's font, .ttf]
+// draws the mod's screens as they are on a phone: node render.mjs <screens of scenes.mjs, or all> [folder] [long, for
+// names that hardly fit]
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { boot, sleep } from "./game.mjs";
-import { SCENES, ROOMS } from "./scenes.mjs";
+import { scene, SCENES } from "./scenes.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const PHIGROSPP = process.env.PHIGROSPP ?? "/home/user/ggmolly/phigrosplusplus/phigrospp"; // a clone of its repository
-const [which = "all", folder = "shots", font = `${PHIGROSPP}/saira.ttf`] = process.argv.slice(2);
+const [which = "all", folder = "shots", long] = process.argv.slice(2);
+const font = `${PHIGROSPP}/saira.ttf`;
 const SLOPE = 0.268, HEIGHT = 1080;
 
 // lucide's icons, from Phigros++'s own list
@@ -45,6 +46,12 @@ const hue = (text) => [...text].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 3
 const escaped = (text) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function drawn(p) {
+  // what's in a cover is cut to its shape
+  if (p.within) {
+    const { within: [x, y], frame: [w, h], ...rest } = p, lean = h * SLOPE;
+    const top = HEIGHT - y - h;
+    return `<div style="left:0;top:0;width:100%;height:100%;clip-path:polygon(${x}px ${top}px,${x + w}px ${top}px,${x + w - lean}px ${top + h}px,${x - lean}px ${top + h}px)">${drawn(rest)}</div>`;
+  }
   const colour = p.colour ?? [1, 1, 1, 1], top = HEIGHT - p.y - p.h;
   if (p.kind === "text") {
     if (!p.text) return "";
@@ -68,23 +75,13 @@ function drawn(p) {
 fs.mkdirSync(folder, { recursive: true });
 const browser = await chromium.launch();
 const face = `@font-face{font-family:Game;src:url(data:font/ttf;base64,${fs.readFileSync(font).toString("base64")})}`;
-for (const [name, scene] of Object.entries(SCENES)) {
-  if (which !== "all" && which !== name) continue;
-  for (const width of [1920, 2400]) {
-    const g = await boot({ width, measure, respond: () => ({ rooms: scene.rooms ?? ROOMS }), ...scene.options });
-    for (const label of scene.tap ?? []) {
-      g.tap(label);
-      await sleep(5);
-      g.tick(0.1);
-    }
-    if (scene.state) g.lua(`local m = require("match") m.up = true m.state = phigrospp.json.decode([==[${JSON.stringify(scene.state)}]==]) require("screens").refresh() ${scene.lua ?? ""}`);
-    g.tick(0.1);
-    const page = await browser.newPage({ viewport: { width, height: HEIGHT } });
-    await page.setContent(`<style>${face}body{margin:0;background:#1b2a33}div{position:absolute;font-family:Game,sans-serif;font-variant-numeric:tabular-nums}</style>${g.scan().map(drawn).join("")}`);
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: path.join(folder, `${name}-${width}.png`) });
-    await page.close();
-    g.close();
-  }
-}
+await Promise.all(Object.keys(SCENES).filter((name) => which === "all" || which.split(",").includes(name)).flatMap((name) => [1920, 2400].map(async (width) => {
+  const g = await scene(name, { width, measure, long });
+  const page = await browser.newPage({ viewport: { width, height: HEIGHT } });
+  await page.setContent(`<style>${face}body{margin:0;background:#1b2a33}div{position:absolute;font-family:Game,sans-serif;font-variant-numeric:tabular-nums}</style>${g.scan().map(drawn).join("")}`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: path.join(folder, `${name}-${width}${long ? "-long" : ""}.png`) });
+  await page.close();
+  g.close();
+})));
 await browser.close();

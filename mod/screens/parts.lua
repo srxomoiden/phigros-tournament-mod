@@ -1,9 +1,10 @@
 -- what the screens are made of. they're drawn for 1920x1080 like docs/giao-dien, from the top left: at(x, y) is where
 -- that is for phigrospp.ui, which counts from the bottom. a wider phone has V.width
+local text = require("text")
 local ui = phigrospp.ui
 local C = ui.colours
 
-local parts = { SLOPE = CS.SettingItemsManager.InverseSlope, OWN = { 1, 1, 1, 0.18 } }
+local parts = { SLOPE = CS.SettingItemsManager.InverseSlope, OWN = { 1, 1, 1, 0.18 }, BLACK = { 0, 0, 0, 1 } }
 
 function parts.at(x, y) return { x, 1080 - y } end
 local at = parts.at
@@ -78,6 +79,89 @@ function parts.name(V, root, pos, size, player, width, ink)
   local name = V.text(root, pos, size, player.name, ink, 3, nil, width - room).preferredWidth
   if tag then tag.transform.anchoredPosition = { pos[1] + name + gap, pos[2] } end
   return name + room
+end
+
+-- a player's avatar cut to a slanted piece
+function parts.face(root, x, y, width, height, player)
+  local shape = parts.bar(root, x, y, width, height, C.dark)
+  shape.gameObject:AddComponent(CS.UnityEngine.UI.Mask)
+  local size = math.max(width + parts.lean(height), height)
+  parts.avatar(shape.transform, { (width - parts.lean(height)) / 2 - size / 2, height / 2 }, size, player)
+end
+
+function parts.cover(root, x, y, width, height, card, sharp)
+  return ui.cover(root, "phigros-1v1-cover", at(x, y), { width, height }, card.id, card.level, sharp)
+end
+
+-- a chart's level and constant, in the level's colour
+function parts.level(V, root, x, y, width, height, card, alpha)
+  local size, colour = height * 0.6, C[card.level]
+  return V.plate(root, at(x, y), { width, height }, { colour[1], colour[2], colour[3], alpha or 1 }, size,
+    ("%s %s"):format(card.level, text.constant(card.constant)), { 1, 1, 1, alpha or 1 })
+end
+
+-- how the player of a place sees a match: themselves first
+function parts.sides(state) return state.you, 3 - state.you end
+
+function parts.name_of(card)
+  local s = song(card.id)
+  return s and s.name or card.id, s and s.composer or ""
+end
+
+-- the line under the title while this phone is cut off
+function parts.line(V, match)
+  local down = not match.up and not match.closed
+  V.part("line", tostring(down), function(root)
+    if down then V.text(root, at(222, 118), 26, "Connecting again...", C.red) end
+  end)
+end
+
+-- a match's songs from the top, one row each: what's played, who picked it, how both did. what(round, i) may say
+-- something in place of the accuracies. gives where the last one ends
+function parts.songs(V, root, state, box, note)
+  local count = #state.rounds
+  local step = math.min(box.step, box.height / count)
+  local high = math.floor(step - (box.step - 138) * step / box.step)
+  local k, mine, theirs = high / 138, parts.sides(state)
+  local plate = math.max(31, 40 * k)
+  local low, small = high * 0.59 + plate / 2, math.max(20, 26 * k)
+  local first, second = box.width - 220, box.width - 50
+  for i, side in ipairs({ mine, theirs }) do
+    parts.avatar(root, at(box.x + (i == 1 and first or second) - 96, box.y - 40), 48, state.players[side])
+  end
+  for i, round in ipairs(state.rounds) do
+    local card = state.cards[round.card]
+    local x, y = box.x - (box.leaning and parts.lean((i - 1) * step) or 0), box.y + (i - 1) * step
+    local said, ink = note(round, i)
+    local a, b = round.plays[mine], round.plays[theirs]
+    parts.bar(root, x, y, box.width, high, i == state.round and box.lit and parts.OWN or box.colour)
+    parts.cover(root, x, y, box.art * k, high, card)
+    local left = x + box.art * k + 6
+    local room = first - 144 - (left - x)
+    if said and not a and not b then room = box.width - 230 - (left - x) end
+    V.text(root, at(left, y + high * 0.31), math.max(26, 36 * k), (parts.name_of(card)), C.white, 3, nil, room)
+    parts.level(V, root, left - 2, y + low - plate / 2, plate * 2.7, plate, card)
+    local tag = left + plate * 2.9
+    if card.by and not round.tiebreak then
+      parts.avatar(root, at(tag, y + low), plate * 0.95, state.players[card.by])
+      V.text(root, at(tag + plate * 1.2, y + low), small, "Pick", C.dim)
+    else
+      V.text(root, at(tag, y + low), small, round.tiebreak and "Tiebreak" or "Decider", C.gold)
+    end
+    if a or b then
+      local size = box.size * math.max(k, 0.7)
+      for each, play in ipairs({ a, b }) do
+        local other = each == 1 and b or a
+        local value = play and text.accuracy(play.accuracy) or said or ""
+        local shown = V.text(root, at(x + (each == 1 and first or second), y + high / 2), size, value,
+          (not play or other and play.accuracy < other.accuracy) and C.dim or C.white, 5, { 1, 0.5 })
+        if not play then box.live = shown end
+      end
+    elseif said then
+      V.text(root, at(x + box.width - 60, y + high / 2), 32 * math.max(k, 0.7), said, ink or C.white, 5, { 1, 0.5 })
+    end
+  end
+  return box.y + (count - 1) * step + high
 end
 
 return parts

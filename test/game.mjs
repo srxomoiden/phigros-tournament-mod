@@ -62,7 +62,7 @@ const roughly = (text, size) => [...text].reduce((sum, c) => sum + (c.codePointA
  */
 export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.5, avatar = "", songs = SONGS, locked = [],
   clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, main,
-  scene = "ChapterSelector", measure = roughly, respond } = {}) {
+  scene = "ChapterSelector", records = [], measure = roughly, respond } = {}) {
   const lua = await factory.createEngine();
   const granted = {};
   for (const each of JSON.parse(fs.readFileSync(path.join(mod, "mod.json"), "utf8")).permissions.network.hosts) {
@@ -141,6 +141,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     /** every piece on screen with where it is, for render.mjs */
     scan: () => call("scan"),
     width,
+    measure,
     /** the popup open, nothing for none */
     get popup() { return call("popup"); },
     answer: (yes, text) => call("answer", { yes, text }),
@@ -169,6 +170,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     hear: (text) => call("heard", { id: Math.max(...sockets.keys()), what: "message", text }),
     /** the errors so far were meant to be */
     forgive: () => call("forgive"),
+    /** how many pieces were ever put on screen */
+    get made() { return state().made; },
     get toasts() { return state().toasts; },
     get played() { return state().played; },
     get shared() { return state().shared; },
@@ -193,7 +196,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
   };
 
-  call("start", { allowed: ALLOWED, options: { granted, tag, rks, avatar, songs, files, settings, notes, epoch: Date.now() / 1000,
+  call("start", { allowed: ALLOWED, options: { granted, tag, rks, avatar, songs, records, files, settings, notes, epoch: Date.now() / 1000,
     locked: Object.fromEntries(locked.map((each) => [each, true])) } });
   call("scene", { name: scene });
   if (clock === "real") {
