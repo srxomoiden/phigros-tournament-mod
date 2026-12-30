@@ -15,6 +15,7 @@ export type Round = { card: number; tiebreak: boolean; plays: [Play | null, Play
 export type Status = "starting" | "playing" | "done" | "left";
 export type State = Settings & {
   phase: "waiting" | "choosing" | "ready" | "playing" | "settling" | "over" | "closed";
+  /** when this phase began, or its first result came */
   since: number;
   /** when the time to act of this phase is up, for the players to see */
   deadline: number | null;
@@ -40,6 +41,11 @@ export type Action =
   | { t: "ready"; ready: boolean }
   | { t: "range"; range: [number, number] }
   | { t: "choose"; turn: number; card: number }
+  | { t: "started"; attempt: number }
+  | { t: "result"; attempt: number; play: Play }
+  | { t: "quit"; attempt: number }
+  | { t: "settle"; attempt: number; again: boolean }
+  | { t: "rematch" }
   | { t: "leave" }
   | { t: "time" };
 
@@ -47,7 +53,11 @@ export type Action =
 export const LIMITS = {
   turn: 30_000, // to pick or ban
   autostart: 60_000, // before a song starts without both being ready
-  away: 120_000, // for one to be away
+  start: 20_000, // to get in a song
+  late: 120_000, // to end it after the other did
+  lost: 30_000, // the same, without a connection
+  ask: 30_000, // to say what's done of a song the other left
+  away: 120_000, // for one to be away out of a song
   both: 300_000, // for both to be, or the host of a waiting room
   empty: 900_000, // for a room to wait for a guest
 };
@@ -65,6 +75,7 @@ export const steps = (songs: 3 | 5) => STEPS[songs]!;
 export const needs = (songs: 3 | 5) => steps(songs).length + 1;
 export const titles = (charts: Chart[]) => new Set(charts.map((c) => c.id)).size;
 const other = (who: Seat): Seat => (who === 0 ? 1 : 0);
+const notes = (p: Play) => p.perfect + p.good + p.bad + p.miss;
 
 /** whose turn it is, while choosing */
 export const turnOf = (s: State): Seat => (steps(s.songs)[s.turn]!.by === "A" ? s.first : other(s.first));
@@ -90,6 +101,36 @@ export function shared({ players: [host, guest], range: [low, high] }: State): C
   }
   return [...found.values()];
 }
+
+/** the plays' accuracies added up in whole numbers: { of, in } is of / in percents */
+function sum(plays: Play[]) {
+  return plays.reduce((a, p) => {
+    const n = BigInt(notes(p));
+    return { of: a.of * n + BigInt(100 * p.perfect + 65 * p.good) * a.in, in: a.in * n };
+  }, { of: 0n, in: 1n });
+}
+
+/** which plays are better, 1 for a: by their accuracy, never rounded, and by the game's score */
+export function compare(a: Play[], b: Play[]): { acc: -1 | 0 | 1; score: -1 | 0 | 1 } {
+  const x = sum(a), y = sum(b);
+  const left = x.of * y.in, right = y.of * x.in;
+  const points = (plays: Play[]) => plays.reduce((total, p) => total + p.score, 0);
+  return { acc: left > right ? 1 : left < right ? -1 : 0, score: Math.sign(points(a) - points(b)) as -1 | 0 | 1 };
+}
+
+const DIGITS = 10_000_000_000n;
+
+/** the accuracies of the match added up, to show. a tiebreak isn't part of it, equal ones are the very same number */
+export function totals(s: State): [number, number] {
+  const of = (who: Seat) => {
+    const total = sum(s.rounds.flatMap((r) => (r.tiebreak || !r.plays[who] ? [] : [r.plays[who]])));
+    return Number((total.of * DIGITS) / total.in) / Number(DIGITS);
+  };
+  return [of(0), of(1)];
+}
+
+/** a play's accuracy, as the game counts it */
+export const accuracy = (p: Play) => (100 * p.perfect + 65 * p.good) / notes(p);
 
 // what happens in a copy of the state, which the functions below change ---------------------------------------------
 
@@ -151,14 +192,76 @@ function choose(s: State, index: number, random: boolean, env: Env) {
 
 /** the screen before a song: it starts once both are ready, or by itself while both are there */
 function prepare(s: State, env: Env) {
+  s.rounds[s.round]!.plays = [null, null];
   unready(s);
   enter(s, "ready", env.now, bothHere(s) ? env.limits.autostart : null);
 }
 
-/** after something changed in the waiting room: ready without enough songs isn't, and both ready starts */
-function settleWaiting(s: State, env: Env) {
-  if (titles(shared(s)) < needs(s.songs)) unready(s);
-  if (bothReady(s) && bothHere(s)) draw(s, env);
+function go(s: State, env: Env) {
+  s.attempt++;
+  s.status = ["starting", "starting"];
+  s.rounds[s.round]!.plays = [null, null];
+  unready(s);
+  enter(s, "playing", env.now, env.limits.start);
+}
+
+/** someone is out of the song: the other says what becomes of it once done, both out play it again */
+function drop(s: State, who: Seat, env: Env) {
+  s.status[who] = "left";
+  const rest = s.status[other(who)];
+  if (rest === "left") prepare(s, env);
+  else if (rest === "done") enter(s, "settling", env.now, env.limits.ask);
+}
+
+function finish(s: State, winner: State["winner"], why: State["why"], env: Env) {
+  s.winner = winner;
+  s.why = why;
+  s.rematch = [false, false];
+  enter(s, "over", env.now);
+}
+
+/** a song has both plays: the next one, or the end */
+function advance(s: State, env: Env) {
+  if (s.round + 1 < s.songs) {
+    s.round++;
+    return prepare(s, env);
+  }
+  const extra = s.rounds[s.round]!.tiebreak;
+  const played = extra ? [s.rounds[s.round]!] : s.rounds;
+  const { acc, score } = compare(played.map((r) => r.plays[0]!), played.map((r) => r.plays[1]!));
+  if (acc || score) return finish(s, (acc || score) > 0 ? 0 : 1, extra ? "tiebreak" : acc ? "acc" : "score", env);
+  const banned = s.cards.flatMap((c, i) => (c.state === "ban" && !s.rounds.some((r) => r.card === i) ? [i] : []));
+  if (!banned.length) return finish(s, "draw", null, env);
+  s.rounds.push({ card: banned[Math.floor(env.random() * banned.length)]!, tiebreak: true, plays: [null, null] });
+  s.round++;
+  prepare(s, env);
+}
+
+/** the 20 seconds to get in are only for who isn't */
+function started(s: State) {
+  if (!s.status.includes("starting")) s.deadline = null;
+}
+
+/** starts what both are ready for. in the waiting room nobody is without enough songs */
+function begin(s: State, env: Env) {
+  if (s.phase === "waiting" && titles(shared(s)) < needs(s.songs)) unready(s);
+  if (!bothHere(s)) return;
+  if (s.phase === "waiting" && bothReady(s)) draw(s, env);
+  else if (s.phase === "ready" && bothReady(s)) go(s, env);
+  else if (s.phase === "over" && s.rematch[0] && s.rematch[1]) {
+    s.winner = s.why = null;
+    s.rematch = [false, false];
+    draw(s, env);
+  }
+}
+
+function present(s: State, who: Seat, here: boolean, env: Env) {
+  const me = s.players[who]!;
+  const was = me.here;
+  me.here = here;
+  me.since = env.now;
+  if (s.phase === "ready" && was !== here) s.deadline = bothHere(s) ? env.now + env.limits.autostart : null;
+  begin(s, env);
 }
 
 function vacate(s: State, env: Env) {
@@ -187,6 +290,29 @@ function timers(s: State, limits: Limits): Timer[] {
       choose(s, open[Math.floor(env.random() * open.length)]!, true, env);
     });
   }
+  if (host && guest && s.phase !== "waiting" && s.phase !== "closed") {
+    const alone = Math.max(host.since, guest.since);
+    if (!host.here && !guest.here) add(alone + limits.both, close);
+    else if (!(host.here && guest.here) && ["choosing", "ready", "settling"].includes(s.phase)) {
+      add(Math.max(s.since, alone) + limits.away, (s, env) => finish(s, host.here ? 0 : 1, "left", env));
+    }
+  }
+  if (s.phase === "ready" && s.deadline !== null) add(s.deadline, go);
+  if (s.phase === "settling") add(s.deadline!, prepare);
+  if (s.phase === "playing") {
+    if (s.deadline !== null) {
+      add(s.deadline, (s, env) => {
+        for (const who of SEATS) if (s.status[who] === "starting") drop(s, who, env);
+        if (s.phase === "playing") started(s);
+      });
+    }
+    for (const who of SEATS) {
+      if (s.status[who] === "done" || s.status[who] === "left") continue;
+      const me = s.players[who]!, out = (s: State, env: Env) => drop(s, who, env);
+      if (s.status[other(who)] === "done") add(me.here ? s.since + limits.late : Math.max(s.since, me.since) + limits.lost, out);
+      else if (!me.here) add(me.since + limits.both, out);
+    }
+  }
   return list;
 }
 
@@ -213,22 +339,20 @@ function perform(s: State, who: Seat, action: Exclude<Action, { t: "time" }>, en
   const me = s.players[who], waiting = s.phase === "waiting";
   if (action.t === "join") {
     if (!me && !waiting) return false;
-    s.players[who] = { ...action.player, ready: me?.ready ?? false, pool: me?.pool ?? null, here: true, since: env.now };
-    if (waiting) settleWaiting(s, env);
+    s.players[who] = { ...action.player, ready: me?.ready ?? false, pool: me?.pool ?? null, here: me?.here ?? false, since: env.now };
+    present(s, who, true, env);
     return true;
   }
   if (!me) return false;
   switch (action.t) {
     case "here":
       if (me.here === action.here) return false;
-      me.here = action.here;
-      me.since = env.now;
-      if (waiting) settleWaiting(s, env);
+      present(s, who, action.here, env);
       return true;
     case "pool":
       if (!waiting || action.range[0] !== s.range[0] || action.range[1] !== s.range[1]) return false;
       me.pool = action.charts;
-      settleWaiting(s, env);
+      begin(s, env);
       return true;
     case "range":
       if (!waiting || who !== 0 || !isRange(action.range)) return false;
@@ -238,18 +362,58 @@ function perform(s: State, who: Seat, action: Exclude<Action, { t: "time" }>, en
       unready(s);
       return true;
     case "ready":
-      if (!waiting || me.ready === action.ready) return false;
+      if (!waiting && s.phase !== "ready" || me.ready === action.ready) return false;
       me.ready = action.ready;
-      settleWaiting(s, env);
-      return me.ready === action.ready || s.phase !== "waiting";
+      begin(s, env);
+      return me.ready === action.ready || s.phase !== "waiting"; // refused without enough songs
     case "choose":
       if (s.phase !== "choosing" || action.turn !== s.turn || turnOf(s) !== who || s.cards[action.card]?.state !== "open") return false;
       choose(s, action.card, false, env);
       return true;
+    case "started":
+      if (s.phase !== "playing" || action.attempt !== s.attempt || s.status[who] === "playing" || s.status[who] === "done") return false;
+      s.status[who] = "playing";
+      started(s);
+      return true;
+    case "result": {
+      const { plays } = s.rounds[s.round] ?? {};
+      if (s.phase !== "playing" && s.phase !== "settling" || action.attempt !== s.attempt || !plays || plays[who]) return false;
+      plays[who] = action.play;
+      s.status[who] = "done";
+      started(s);
+      const rest = s.status[other(who)];
+      if (rest === "done") advance(s, env);
+      else if (rest === "left") enter(s, "settling", env.now, env.limits.ask);
+      else s.since = env.now;
+      return true;
+    }
+    case "quit":
+      if (s.phase !== "playing" || action.attempt !== s.attempt || s.status[who] === "done" || s.status[who] === "left") return false;
+      drop(s, who, env);
+      if (s.phase === "playing") started(s);
+      return true;
+    case "settle": {
+      if (s.phase !== "settling" || action.attempt !== s.attempt || s.status[who] !== "done") return false;
+      const { plays } = s.rounds[s.round]!;
+      if (action.again) prepare(s, env);
+      else {
+        plays[other(who)] = { perfect: 0, good: 0, bad: 0, miss: notes(plays[who]!), score: 0, zero: true };
+        advance(s, env);
+      }
+      return true;
+    }
+    case "rematch":
+      if (s.phase !== "over" || s.rematch[who]) return false;
+      s.rematch[who] = true;
+      begin(s, env);
+      return true;
     case "leave":
-      if (!waiting) return false;
-      if (who === 0) enter(s, "closed", env.now);
-      else vacate(s, env);
+      if (s.phase === "over" || waiting && who === 0) enter(s, "closed", env.now);
+      else if (waiting) vacate(s, env);
+      else {
+        Object.assign(me, { here: false, since: env.now });
+        finish(s, other(who), "left", env);
+      }
       return true;
   }
 }

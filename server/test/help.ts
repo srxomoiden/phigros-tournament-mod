@@ -18,7 +18,16 @@ export function seeded(seed: number) {
   };
 }
 
-/** a room with a clock of its own. what it does is checked not to touch the state it had */
+/** what changes a frozen object throws. what's frozen already has all of it frozen */
+function freeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(freeze);
+  }
+  return value;
+}
+
+/** a room with a clock of its own. a rule changing the state it was given fails */
 export class Room {
   now = 1_000_000;
   state: State;
@@ -35,9 +44,8 @@ export class Room {
 
   /** does it, and says whether something changed */
   act(who: Seat | null, action: Action) {
-    const before = this.state, copy = JSON.stringify(before);
+    const before = freeze(this.state);
     this.state = act(before, who, action, this.env);
-    if (JSON.stringify(before) !== copy) throw new Error(`${action.t} changed the state it was given`);
     return this.state !== before;
   }
 
