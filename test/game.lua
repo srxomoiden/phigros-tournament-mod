@@ -127,7 +127,7 @@ end
 
 local G = { clock = 0, scene = "", entered = 0, events = {}, timers = {}, errors = {}, logs = {}, toasts = {}, popups = {},
   asked = {}, played = {}, shared = {}, settings = {}, buttons = {}, shortcuts = {}, sockets = {}, requests = {},
-  canvases = {}, made = 0, spinning = 0, pausing = true, fields = {}, coroutines = 0 }
+  canvases = {}, made = 0, spinning = 0, pausing = true, fields = {}, coroutines = 0, sounds = {}, decoded = {} }
 
 local function fault(err)
   err = tostring(err) .. "\n" .. debug.traceback("", 2)
@@ -168,8 +168,8 @@ end
 -- an object is a table, `raw` below, which a mod holds by three faces like Unity's: its transform (where it is, what's
 -- under it), its component (what it draws) and its GameObject
 local Face = { __metatable = false }
-local PARTS = { transform = "anchoredPosition sizeDelta rect parent SetAsLastSibling name",
-  gameObject = "SetActive AddComponent name", component = "" }
+local PARTS = { transform = "anchoredPosition sizeDelta localScale rect parent SetAsLastSibling GetComponent name",
+  gameObject = "SetActive AddComponent GetComponent activeInHierarchy name", component = "" }
 for which, list in pairs(PARTS) do
   PARTS[which] = {}
   for key in list:gmatch("%a+") do PARTS[which][key] = true end
@@ -214,11 +214,20 @@ local function part(t, key)
   return raw, which
 end
 
+local LOUD = {} -- the methods of an AudioSource, below
+
 local METHODS = {
+  GetComponent = function(t, class)
+    local raw = part(t, "GetComponent")
+    if class ~= "Canvas" or not raw.props.sortingOrder then error(("%s has no %s"):format(raw.name, tostring(class)), 2) end
+    return face(raw, "component")
+  end,
   SetActive = function(t, on) part(t, "SetActive").hidden = not on end,
   AddComponent = function(t, class)
+    local raw = part(t, "AddComponent")
+    if class == "AudioSource" then return face(LOUD.new(raw.name, raw), "component") end
     if class ~= "Mask" then error("the fake game adds no " .. tostring(class), 2) end
-    part(t, "AddComponent").masks = true
+    raw.masks = true
   end,
   SetAsLastSibling = function(t)
     local raw = part(t, "SetAsLastSibling")
@@ -232,14 +241,39 @@ local METHODS = {
   end,
 }
 
+-- a sound's clip is a raw with a length in seconds, its source one with when it began
+function LOUD.new(name, parent)
+  local raw = node("sound", name, parent)
+  raw.props.volume = 1
+  G.sounds[#G.sounds + 1] = raw
+  return raw
+end
+function LOUD.Play(t)
+  local raw = part(t, "Play")
+  if not raw.props.clip then error("nothing to play", 2) end
+  raw.began, raw.length = G.clock, rawget(raw.props.clip, "raw").length
+end
+function LOUD.Stop(t) part(t, "Stop").began = nil end
+function LOUD.isPlaying(raw) return raw.began ~= nil and G.clock - raw.began < raw.length end
+function LOUD.time(raw) return LOUD.isPlaying(raw) and options.sound ~= "stuck" and G.clock - raw.began or 0 end
+
 function Face.__index(t, key)
   local raw, which = part(t, key)
+  if raw.kind == "sound" and which == "component" then
+    if key == "Play" or key == "Stop" then return LOUD[key] end
+    if key == "isPlaying" or key == "time" then return LOUD[key](raw) end
+  end
+  if raw.kind == "clip" and key == "SetData" then
+    return function(_, samples, offset) raw.length = (#samples - offset) / raw.channels / raw.rate end
+  end
+  if key == "activeInHierarchy" then return raw.showing() end
   if key == "transform" or key == "gameObject" then return face(raw, key) end
   if METHODS[key] then return METHODS[key] end
   if key == "name" then return raw.name end
   if key == "parent" then return face(raw.parent, "transform") end
   if key == "anchoredPosition" then return vector(raw.pos) end
   if key == "sizeDelta" then return vector(raw.size) end
+  if key == "localScale" then return vector({ raw.scale or 1, raw.scale or 1 }) end
   if key == "rect" then return { m_Width = raw.size[1], m_Height = raw.size[2], m_XMin = 0, m_YMin = 0 } end
   if which == "component" then
     if key == "preferredWidth" then return host.measure(raw.props.text or "", raw.props.fontSize) end
@@ -255,6 +289,8 @@ function Face.__newindex(t, key, value)
     raw.pos = pair(value)
   elseif key == "sizeDelta" then
     raw.size = pair(value)
+  elseif key == "localScale" then
+    raw.scale = pair(value)[1]
   elseif which ~= "component" then
     error(("the fake game has no %s on %s's %s"):format(tostring(key), raw.name, which), 2)
   else
@@ -285,12 +321,13 @@ local function destroy(t)
   remove(rawget(t, "raw"))
 end
 
--- the bottom left corner of an object on screen, in units
+-- the bottom left corner of an object on screen, in units, and how much it's scaled
 local function corner(raw)
-  local x, y = 0, 0
-  if raw.parent then x, y = corner(raw.parent) end
+  local x, y, by = 0, 0, 1
+  if raw.parent then x, y, by = corner(raw.parent) end
   local up = raw.top and raw.parent.size[2] or 0 -- anchored to its parent's top
-  return x + raw.pos[1] - raw.pivot[1] * raw.size[1], y + up + raw.pos[2] - raw.pivot[2] * raw.size[2]
+  local own = by * (raw.scale or 1)
+  return x + by * raw.pos[1] - own * raw.pivot[1] * raw.size[1], y + by * (up + raw.pos[2]) - own * raw.pivot[2] * raw.size[2], own
 end
 
 -- between the mod and the core, as Phigros++'s wall.lua: a mod's table goes in as a plain copy, the core's comes out as
@@ -653,7 +690,31 @@ end
 
 local function classes()
   local UE = {
-    Object = { Destroy = destroy, FindObjectOfType = function(class) return class end },
+    Object = { Destroy = destroy, FindObjectOfType = function(class)
+      -- the song list with the screen it shows as a song starts
+      if class == "SongSelector" then return G.scene == class and { startAnimation = G.starting } or nil end
+      return class
+    end, FindObjectsOfType = function(class)
+      if class ~= "AudioSource" then error("the fake game finds no " .. tostring(class), 2) end
+      local list, count = {}, 0
+      for _, raw in ipairs(G.sounds) do
+        if raw.alive then list[count], count = face(raw, "component"), count + 1 end
+      end
+      return setmetatable(list, { __len = function() return count end })
+    end, DontDestroyOnLoad = function(t)
+      if rawget(t, "which") ~= "gameObject" then error("keep its gameObject", 0) end
+      local raw = rawget(t, "raw")
+      if raw.parent then error("only what's at the top of a scene is kept", 0) end
+      raw.kept = true
+      if raw.props.sortingOrder then raw.props.sortingOrder = 0 end -- unity forgets it as it moves the canvas
+    end },
+    Canvas = "Canvas", AudioSource = "AudioSource",
+    AudioClip = { Create = function(name, frames, channels, rate, stream)
+      if math.type(frames) ~= "integer" or frames < 1 or stream ~= false then error("not a clip", 2) end
+      local raw = node("clip", name)
+      raw.channels, raw.rate = channels, rate
+      return face(raw, "component")
+    end },
     Screen = { height = options.pixels, width = host.width() * options.pixels / HEIGHT },
   }
   local function space(prefix, from)
@@ -663,6 +724,7 @@ local function classes()
       return from[key]
     end })
   end
+  if options.gone then UE[options.gone], UE.Object[options.gone] = nil, nil end
   UE.UI = space("UnityEngine.UI.", { Mask = "Mask" })
   local unity = space("UnityEngine.", UE)
   local top = space("", { SettingItemsManager = { InverseSlope = SLOPE }, SongSelector = "SongSelector",
@@ -694,8 +756,11 @@ local FILLED = 0.5 -- seconds after its scene starts
 
 -- everything goes with its scene, an open popup too, unanswered
 local function clear()
-  for _, canvas in ipairs({ table.unpack(G.canvases) }) do remove(canvas) end
-  G.shortcuts, G.popups = {}, {}
+  for _, canvas in ipairs({ table.unpack(G.canvases) }) do
+    if not canvas.kept then remove(canvas) end
+  end
+  if G.music then remove(G.music) end
+  G.music, G.shortcuts, G.popups = nil, {}, {}
 end
 
 local function leave(to)
@@ -705,6 +770,10 @@ local function leave(to)
   clear()
   G.over = nil
   G.scene, G.entered = to or "SongSelector", G.clock
+  if options.music and (G.scene == "SongSelector" or G.scene == "ChapterSelector") then
+    G.music = LOUD.new("music")
+    G.music.props.volume, G.music.began, G.music.length = options.music, G.clock, math.huge
+  end
   emit("scene", G.scene)
 end
 
@@ -782,6 +851,20 @@ local function globals()
     return G.pausing
   end
   P.leave = function(to) leave(to) end
+  P.asset = function(made) return made end
+  -- on a thread of its own, which takes a moment. a tenth of a second is ten samples here
+  P.decode = function(path)
+    if not path:find("^mod/") or not host.file(path:sub(5)) then error("no file " .. path, 0) end
+    G.decoded[#G.decoded + 1] = path
+    local done = G.clock + 0.3
+    return { poll = function()
+      if G.clock < done then return nil end
+      if options.sound == "bad" then error("it isn't audio", 0) end
+      local samples = {}
+      for i = 1, 530 do samples[i] = 0.5 end
+      return samples, 1, 100
+    end, cancel = function() end }
+  end
   P.root = "data"
   P.dir = function() return "mod/" end
   P.write = function(path, bytes) options.files[data(path)] = bytes end
@@ -867,6 +950,10 @@ local bridge = {}
 function bridge.start(o)
   options, allowed = o.options, o.allowed
   options.files = options.files or {}
+  if options.broken then kit[options.broken] = function() error("ui." .. options.broken .. " is broken", 0) end end
+  local starting = node("group", "StartAnimation")
+  function starting.showing() return G.loading ~= nil and G.loading.level ~= nil and not options.reduced end
+  G.starting = face(starting, "gameObject")
   local env = globals()
   G.env = env
   run(assert(load(host.file("init.lua"), "@mod/init.lua", "t", env)))
@@ -942,6 +1029,8 @@ function bridge.heard(o)
   end
 end
 
+function bridge.sleep(o) options.epoch = options.epoch + o.seconds end
+
 function bridge.forgive() G.errors, G.logs = {}, {} end
 
 function bridge.unlock(o) options.locked[o.chart] = nil end
@@ -987,10 +1076,10 @@ end
 function bridge.scan()
   local found = json.list()
   visible(function(raw)
-    local x, y = corner(raw)
+    local x, y, by = corner(raw)
     local p = raw.props
-    found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = raw.size[1], h = raw.size[2], pivot = raw.pivot,
-      text = p.text, size = p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
+    found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = by * raw.size[1], h = by * raw.size[2], pivot = raw.pivot,
+      text = p.text, size = p.fontSize and by * p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
       avatar = raw.avatar, font = p.font, tap = raw.tap ~= nil, parent = raw.parent and raw.parent.name,
       within = raw.parent and raw.parent.masks and { corner(raw.parent) } or nil,
       frame = raw.parent and raw.parent.masks and raw.parent.size or nil, order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil, clips = raw.clips }
@@ -1059,7 +1148,13 @@ function bridge.lua(o)
 end
 
 function bridge.state()
-  return { clock = G.clock, scene = G.scene, played = json.list(G.played), toasts = json.list(G.toasts), shared = json.list(G.shared),
+  local sounds = json.list()
+  for _, raw in ipairs(G.sounds) do
+    if raw.alive then
+      sounds[#sounds + 1] = { name = raw.name, volume = raw.props.volume, playing = LOUD.isPlaying(raw), time = LOUD.time(raw) }
+    end
+  end
+  return { sounds = sounds, decoded = json.list(G.decoded), clock = G.clock, scene = G.scene, played = json.list(G.played), toasts = json.list(G.toasts), shared = json.list(G.shared),
     made = G.made, errors = json.list(G.errors), logs = json.list(G.logs), pausing = G.pausing, song = G.song, files = options.files,
     loading = G.loading ~= nil }
 end
