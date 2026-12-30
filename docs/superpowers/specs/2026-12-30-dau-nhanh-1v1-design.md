@@ -102,6 +102,8 @@ Theo file PDF. Phần bổ sung được đánh dấu.
 - Acc một bài = `(100 × perfect + 65 × good) / số note`, đúng công thức của game.
 - Server cộng và so bằng phân số nguyên, không làm tròn. Màn hình hiện 2 chữ số; nếu hai tổng nhìn giống nhau mà thật
   ra khác thì hiện thêm chữ số. **[tự chọn]**
+- Mức chênh ghi trên màn hình là hiệu của hai tổng đang hiện, để người chơi tự trừ cũng ra đúng số đó. Người thắng vẫn do
+  số chưa làm tròn quyết định.
 - Bằng tổng Acc: so tổng điểm trong game.
 - Vẫn bằng: bốc 1 trong 2 bài đã cấm, đánh thêm, so Acc rồi điểm của riêng bài đó. Vẫn bằng thì đánh nốt bài cấm còn
   lại. Vẫn bằng nữa thì hòa. **[tự chọn]** (PDF dừng ở bước bốc bài)

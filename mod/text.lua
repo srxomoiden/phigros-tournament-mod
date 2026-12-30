@@ -17,13 +17,13 @@ function text.pair(a, b)
   return digits(a, count), digits(b, count)
 end
 
--- how far ahead a total is, with its sign
-function text.lead(value)
-  if math.abs(value) <= CLOSE then return digits(0, 2) end
-  local count = 2
-  while count < MOST and tonumber(("%." .. count .. "f"):format(value)) == 0 do count = count + 1 end
-  if count > 2 then count = math.min(MOST, count + 1) end
-  return (value > 0 and "+" or "") .. digits(value, count)
+-- how far the first of two totals is ahead, with its sign: what the two are apart as pair() writes them, so it's right to
+-- who takes one from the other on the screen
+function text.lead(a, b)
+  a, b = text.pair(a, b)
+  if a == b then return digits(0, 2) end
+  local value = tonumber(a:sub(1, -2)) - tonumber(b:sub(1, -2))
+  return (value > 0 and "+" or "") .. digits(value, #a:match("%.(%d+)"))
 end
 
 -- a time left in ms, 0:00 only once it's over

@@ -53,11 +53,11 @@ local function lead(s)
   if s.rounds[s.round].tiebreak then return "Your totals are level, this song decides." end
   if s.phase ~= "ready" then return "The totals count once this song is over." end
   if not started(s) then return "The highest total accuracy wins." end
-  local by = s.totals[mine] - s.totals[theirs]
+  local ours, others = s.totals[mine], s.totals[theirs]
   local when = s.round == s.songs and " before the last song." or "."
-  local far = text.lead(math.abs(by)):gsub("^%+", "")
+  local far = text.lead(ours, others):gsub("^[+-]", "")
   if far == "0.00%" then return "You're level" .. when end
-  return ("You %s by %s%s"):format(by > 0 and "lead" or "trail", far, when)
+  return ("You %s by %s%s"):format(ours > others and "lead" or "trail", far, when)
 end
 
 -- what's waited for: a line, another whose clock runs when it has a %s, and whether there's a button to be ready

@@ -1,30 +1,31 @@
 # Thử bản alpha trên máy thật
 
-Mọi thứ dưới đây đã chạy đúng với một game giả và server thật trên máy tính, nhưng chưa chạy lần nào trên điện thoại.
+Mọi thứ dưới đây đã chạy đúng với một game giả và server thật trên máy tính. Trên điện thoại, bản `v0.1.0-alpha.1` đã đấu
+trọn một trận 3 bài với máy; các mục đã chắc chắn chạy được thì đánh dấu sẵn.
 Đánh dấu từng mục, chỗ nào sai thì chụp màn hình và gửi log (xem cuối trang).
 
 ## Trước khi thử
 
-- [ ] Server đã chạy ([hướng dẫn](cai-dat-server.md)) và mở được địa chỉ của nó bằng điện thoại
-- [ ] Phigros++ từ bản 1.13.1
-- [ ] Cài mod: mở `phigrospp://install/srxomoiden/phigros-tournament-mod`, hoặc chép link repo rồi bấm **Install from
+- [x] Server đã chạy ([hướng dẫn](cai-dat-server.md)) và mở được địa chỉ của nó bằng điện thoại
+- [x] Phigros++ từ bản 1.13.1
+- [x] Cài mod: mở `phigrospp://install/srxomoiden/phigros-tournament-mod`, hoặc chép link repo rồi bấm **Install from
       GitHub** trong tab Mods. Game báo mod chưa được duyệt và hỏi quyền kết nối: đồng ý cả hai
 
 ## 1. Một mình, với máy (khoảng 10 phút)
 
-- [ ] Màn chọn chương có thêm biểu tượng hai thanh kiếm
+- [x] Màn chọn chương có thêm biểu tượng hai thanh kiếm
 - [ ] Bấm vào thì hiện màn **1v1**, chữ và nút không bị cắt hay chồng lên nhau
 - [ ] **Create a match**: chỉnh được khoảng constant, số bài phù hợp thay đổi theo. Rồi bấm nút quay lại
-- [ ] **Practice with a bot** rồi **Start**: vào phòng chờ, bấm **Ready**
-- [ ] Chọn–cấm: chạm một bài, bấm **Pick** hoặc **Ban**. Đồng hồ chạy đều, máy tự chọn sau vài giây
-- [ ] Bấm **Ready** ở màn "Song 1 of 3": game tự vào đúng bài và đúng độ khó
+- [x] **Practice with a bot** rồi **Start**: vào phòng chờ, bấm **Ready**
+- [x] Chọn–cấm: chạm một bài, bấm **Pick** hoặc **Ban**. Đồng hồ chạy đều, máy tự chọn sau vài giây
+- [x] Bấm **Ready** ở màn "Song 1 of 3": game tự vào đúng bài và đúng độ khó
 - [ ] Đếm số giây từ lúc màn "Song 1 of 3" tắt tới lúc nốt đầu tiên hiện ra. Quá 20 giây thì đối thủ sẽ thấy bạn như đã
       thoát cho tới khi bạn vào được bài, và mình cần biết con số này
 - [ ] Trong bài: điểm hai bên hiện ở bên trái, không che nốt, không làm giật
 - [ ] Hết bài: màn kết quả của game hiện đủ, kỷ lục vẫn được lưu
-- [ ] **Quan trọng nhất:** quay về danh sách bài, màn tải phải tắt, rồi khoảng 2 giây sau hiện màn "Song 2 of 3". Nếu màn
+- [x] **Quan trọng nhất:** quay về danh sách bài, màn tải phải tắt, rồi khoảng 2 giây sau hiện màn "Song 2 of 3". Nếu màn
       tải đứng mãi thì ghi lại, đây là chỗ dễ sai nhất
-- [ ] Đánh hết 3 bài: màn kết quả cộng đúng tổng Acc
+- [x] Đánh hết 3 bài: màn kết quả cộng đúng tổng Acc
 - [ ] **Rematch** đấu lại được, **Back to 1v1** về danh sách
 - [ ] Bấm nhanh hai lần vào **Ready**: vẫn là sẵn sàng, không bị hủy
 - [ ] Một trận nữa: thoát giữa bài, máy sẽ cho đánh lại bài đó

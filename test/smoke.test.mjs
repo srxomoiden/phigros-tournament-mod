@@ -16,7 +16,7 @@ test("the log goes out with what made it", async () => {
   const g = await play({ tag: "Alice#0042" });
   g.lua(`require("log").share()`);
   expect(g.shared).toHaveLength(1);
-  expect(g.shared[0]).toMatch(/^Phigros 1v1 0\.1\.0-alpha\.1 .*Phigros\+\+ 1\.13\.1/);
+  expect(g.shared[0]).toMatch(/^Phigros 1v1 \d+\.\d+\.\d+\S* .*Phigros\+\+ 1\.13\.1/);
   expect(g.shared[0]).toContain("Android 14");
 });
 
