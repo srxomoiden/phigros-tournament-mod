@@ -83,7 +83,8 @@ reviewed and asks to let it reach its server: agree to both.
   - [ ] Trận 5 bài, rớt mạng, thoát giữa bài, tắt game rồi mở lại
 - [ ] Bản alpha.3: đếm ngược theo nhịp tim, chuyển êm sang màn loading, dò PV boss
   - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-dem-nguoc-design.md)
-  - [ ] Duyệt tài liệu thiết kế
+  - [x] Duyệt tài liệu thiết kế
+  - [x] Viết [kế hoạch lập trình](docs/superpowers/plans/2026-12-30-dem-nguoc.md)
   - [ ] Lập trình và kiểm thử
   - [ ] Thử trên điện thoại thật
 - [ ] Bản alpha.4: chuyển động, màu, âm thanh và PV boss

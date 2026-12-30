@@ -1,6 +1,6 @@
 # Thiết kế: đếm ngược và vào bài (bản alpha.3)
 
-Ngày 30/12/2026. Trạng thái: **chờ duyệt**.
+Ngày 30/12/2026. Trạng thái: **đã duyệt** ngày 30/12/2026. [Kế hoạch lập trình](../plans/2026-12-30-dem-nguoc.md).
 
 Mục đánh dấu **[tự chọn]** là chỗ yêu cầu chưa nói tới, người viết tự quyết và có thể đổi. Những điều nói về
 Phigros++ được đọc từ mã nguồn 1.13.1, chưa thử trên máy thật.
