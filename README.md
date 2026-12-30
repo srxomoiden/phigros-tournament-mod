@@ -89,6 +89,7 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Duyệt tài liệu thiết kế
   - [x] Viết [kế hoạch lập trình](docs/superpowers/plans/2026-12-30-dem-nguoc.md)
   - [x] Lập trình và kiểm thử
+  - [x] Phát hành `v0.1.0-alpha.3`
   - [ ] Thử trên điện thoại thật
 - [ ] Bản alpha.4: chuyển động, màu, âm thanh và PV boss
   - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
