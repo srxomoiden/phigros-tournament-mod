@@ -1,6 +1,6 @@
 # Bản xem trước giao diện
 
-Bản vẽ thử, **chưa phải ảnh chụp từ mod**. Kích thước, màu và độ nghiêng lấy từ mã giao diện của Phigros++.
+Đã duyệt ngày 30/12/2026. Đây là bản vẽ thử, **chưa phải ảnh chụp từ mod**. Kích thước, màu và độ nghiêng lấy từ mã giao diện của Phigros++.
 Tên bài, constant, người chơi, ảnh bìa và số liệu đều là mẫu.
 
 ## 1. Vào phòng
