@@ -81,6 +81,7 @@ from GitHub** in the Mods tab. The first release isn't out yet.
 
 - [Cài đặt server trên Cloudflare](docs/cai-dat-server.md)
 - [Thử trên máy thật](docs/thu-nghiem.md)
+- [Những điều được quyết trong lúc làm, và lỗi nhỏ để lại sau](docs/quyet-dinh.md)
 - Chạy test: `npm ci && npm test` trong `server/` và trong `test/` (cần cài cả hai, vì test của mod chạy server thật)
 - Vẽ thử màn hình: `cd test && node render.mjs all shots`
 
