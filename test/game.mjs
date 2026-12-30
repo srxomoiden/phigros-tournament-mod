@@ -138,6 +138,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
       call("finish");
     },
     setting: (label, value) => call("setting", { label, value }),
+    unlock: (chart) => call("unlock", { chart }),
     button: (label) => call("button", { label }),
     /** the connections drop, as when the phone loses its network */
     drop() {

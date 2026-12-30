@@ -593,12 +593,11 @@ end
 
 -- a popup waits for a menu when it isn't asked for from a coroutine
 local function popup(o, answered)
-  G.popups[#G.popups + 1] = { options = o, answered = answered }
+  G.popups[#G.popups + 1] = { options = o, answered = answered, node = node("popup", "popup") }
 end
 function kit.confirm(o)
   needs("ui.confirm's title", o.title, "string")
-  local _, main = coroutine.running()
-  if main then
+  if not coroutine.isyieldable() then -- on the phone that's the main thread, here one of game.mjs's
     G.asked[#G.asked + 1] = o
     return
   end
@@ -621,6 +620,7 @@ local function window(what, names, from)
         if not known[key] then error(("%s.%s isn't for mods"):format(what, key), 2) end
         return from[key]
       end
+      if key == "dialog" then return nil end -- none is open
       if known[key] then error(("the fake game has no %s.%s yet"):format(what, key), 2) end
       error(("%s.%s doesn't exist, or not for mods"):format(what, tostring(key)), 2)
     end,
@@ -675,7 +675,7 @@ local function leave(to)
   local was = G.song
   G.song, G.stats, G.pausing = nil, nil, true
   if was then emit("leave") end
-  G.canvases, G.shortcuts = {}, {}
+  G.canvases, G.shortcuts, G.popups = {}, {}, {} -- an open popup is destroyed with its scene, unanswered
   G.scene = to or "SongSelector"
   emit("scene", G.scene)
 end
@@ -777,9 +777,13 @@ local function globals()
   end
   P.wait = function(start) return waited(start) end
   for key, value in pairs(P) do P[key] = out(value) end
-  P.json, P.ui = json, window("phigrospp.ui", allowed.ui, U)
+  P.json = json
+  P.ui = window("phigrospp.ui", allowed.ui, setmetatable(U, { __index = function(_, key)
+    if key == "dialog" and #G.popups > 0 then return face(G.popups[#G.popups].node, "gameObject") end
+  end }))
 
-  local lua = { _VERSION = _VERSION, _G = env, math = math, table = table, utf8 = utf8, coroutine = coroutine,
+  local lua = { _VERSION = _VERSION, _G = env, math = math, table = table, utf8 = utf8, coroutine = setmetatable({
+      running = function() return coroutine.running(), not coroutine.isyieldable() end }, { __index = coroutine }),
     string = window("string", allowed.string, string), debug = { traceback = debug.traceback },
     os = window("os", allowed.os, { clock = os.clock, date = function(f, t) return os.date(f, t or math.floor(options.epoch + G.clock)) end,
       difftime = os.difftime, time = function() return math.floor(options.epoch + G.clock) end }),
@@ -852,7 +856,7 @@ function bridge.frame(o)
       leave("SongSelector")
       if G.loading == next then next.level, next.at = true, G.clock + 1 end
     else
-      G.loading, G.canvases, G.shortcuts, G.scene = nil, {}, {}, "Level"
+      G.loading, G.canvases, G.shortcuts, G.popups, G.scene = nil, {}, {}, {}, "Level"
       emit("scene", "Level")
       G.song, G.pausing = next.song, true
       G.stats = { score = 0, accuracy = 100, combo = 0, maxcombo = 0, fc = true, ap = true, perfect = 0, good = 0, bad = 0,
@@ -862,7 +866,10 @@ function bridge.frame(o)
   end
   if G.asked[1] and #G.popups == 0 and (G.scene == "ChapterSelector" or G.scene == "SongSelector") then
     local o = table.remove(G.asked, 1)
-    popup(o, function(yes, text) if o.done then o.done(yes, text) end end)
+    flow(function()
+      local yes, text = kit.confirm(o)
+      if o.done then o.done(yes, text) end
+    end)
   end
   for i = 1, #G.timers do
     local t = G.timers[i]
@@ -895,6 +902,8 @@ function bridge.heard(o)
     run(s.handlers.close or function() end)
   end
 end
+
+function bridge.unlock(o) options.locked[o.chart] = nil end
 
 function bridge.answered(o) run(G.requests[o.id], o.status, o.body) end
 
