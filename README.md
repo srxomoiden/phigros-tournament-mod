@@ -10,6 +10,7 @@ Mod đấu giải cho [Phigros++](https://github.com/ggmolly/PhigrosPlusPlus), b
 - [x] Vẽ [bản xem trước giao diện](docs/giao-dien/README.md)
 - [x] Duyệt giao diện
 - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-30-dau-nhanh-1v1-design.md)
-- [ ] Duyệt tài liệu thiết kế
+- [x] Duyệt tài liệu thiết kế
+- [x] Viết [kế hoạch lập trình](docs/superpowers/plans/2026-12-30-dau-nhanh-1v1.md)
 - [ ] Lập trình và kiểm thử
 - [ ] Bản alpha đầu tiên

@@ -1,6 +1,6 @@
 # Thiết kế: đấu nhanh 1v1 chọn–cấm (bản alpha)
 
-Ngày 30/12/2026. Trạng thái: **chờ duyệt**.
+Ngày 30/12/2026. Trạng thái: **đã duyệt**.
 
 Mục đánh dấu **[tự chọn]** là chỗ luật hoặc yêu cầu chưa nói tới, người viết tự quyết và có thể đổi.
 Những điều nói về Phigros++ được đọc từ mã nguồn 1.13.1, chưa thử trên máy thật.
@@ -155,6 +155,7 @@ Khác với bản xem trước:
 2. **Biểu đồ khi tạo phòng chỉ đếm bài IN và AT**, vì luật chỉ bốc hai độ khó này.
 3. **Thêm nút "Practice with a bot"** ở danh sách phòng.
 4. **Hộp thoại dùng popup có sẵn của game**, nên hơi khác bản vẽ.
+5. **Phòng "With the code" không hiện trong danh sách**, nên danh sách không có biểu tượng ổ khóa như bản vẽ.
 
 Màn hình nào cũng phải đọc được trên máy 16:9 đến 20:9 và với tên dài 16 ký tự. Tên hoặc tên bài quá dài thì cắt bằng
 dấu ba chấm.
@@ -201,8 +202,8 @@ test/              kiểm thử phần Lua với môi trường game giả
 
 | Server gửi | Nội dung |
 |---|---|
-| `state` | Trạng thái phòng, số giây còn lại của lượt |
-| `start` | Bài phải vào |
+| `state` | Trạng thái phòng, bài phải vào, số giây còn lại của lượt |
+| `welcome` | Mã phiên để quay lại |
 | `score` | Điểm hiện tại của đối thủ |
 | `error` | Mã lỗi, mod đổi thành câu dễ hiểu |
 
