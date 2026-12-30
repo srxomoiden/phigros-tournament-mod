@@ -246,8 +246,8 @@ function start.count(go)
   for _, make in ipairs(build) do make(run) end
 end
 
--- whether the song is still to be started
-function start.counting() return run ~= nil and not run.went and not run.leaving end
+-- whether there's still something to see of it: not from the frame it's all black, the one before the song is asked for
+function start.counting() return run ~= nil and not run.black and not run.leaving end
 
 -- there won't be a song: the light comes back
 function start.cancel()

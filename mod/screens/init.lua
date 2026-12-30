@@ -95,6 +95,7 @@ local function current()
     screens.refresh()
   end
   if set and now() < set then return "choosing" end
+  if match.counting() then return "between" end -- under the countdown, which hides it as it ends
   return screens.which(s, page)
 end
 
