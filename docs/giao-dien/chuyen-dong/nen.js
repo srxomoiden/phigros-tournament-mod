@@ -1,6 +1,6 @@
-// the lights behind the picks and bans: a bent grid of triangles that a wave of light climbs every 4.77 s. drawn from
-// what was measured on a recording of the game's own, none of the game's pictures are in it. film.mjs turns it into
-// the clip the mod plays, and alpha4.js puts it behind the board
+// the background of the picks and bans: frosted glass cut into a bent grid of triangles, whose edges a wave of light climbs
+// every 4.77 s. the grid's shape and the wave's pace were measured on a recording of the game's own, none of the game's
+// pictures are in it. film.mjs turns it into the clip the mod plays, and alpha4.js puts it behind the board
 const LOOP = 143 / 30; // seconds, a whole number of frames
 const GRID = `#version 300 es
 precision highp float; uniform float t; uniform vec2 size; out vec4 colour;
@@ -20,16 +20,14 @@ void main() {
   c = mix(c, vec3(112., 78., 118.), .75 * blob(p, vec2(600., 240.), vec2(210., 170.)));
   c = mix(c, vec3(84., 104., 124.), .7 * blob(p, vec2(420., -230.), vec2(330., 170.)));
   vec3 v = lines(u); float near = min(v.x, min(v.y, v.z));
-  c += 7. * exp(-near * near / 1.6);
-  // the light: a thin white line, a band beside it, then a violet glow that fades towards the middle of a triangle
-  float w = max(max(v.x, v.y), v.z), mid = v.x + v.y + v.z - near - w; vec3 l = vec3(17., 13.5, 15.);
-#define GLOW(d) (vec3(77., 68., 245.) * exp(-max(d - 7.5, 0.) / l) + vec3(5., 6., 16.))
-  vec3 lit = GLOW(near) + vec3(.28, .36, .35) * (GLOW(mid) + GLOW(w));
-  lit *= mix(vec3(1.), vec3(1., 1.06, .8), 1. - smoothstep(5.2, 7.4, near));
-  lit += vec3(56., 58., 50.) * exp(-near * near / 1.2);
-  float s = D * 1.1547005, far = 1e9; // to the closest crossing
+  // frosted glass: darker than the game's so that the lines stand out, each pane catching a little light of its own
+  vec3 n = floor(vec3(u.x, u.x * .5 + u.y * .8660254, u.x * .5 - u.y * .8660254) / D - vec3(0., .5, .5));
+  float pane = fract(sin(dot(n, vec3(12.99, 78.23, 37.72))) * 43758.5453);
+  c = c * .74 * (.94 + .12 * pane) + 9. * exp(-near / 9.) + 14. * exp(-near * near / 1.6);
+  // the light: only the lines have it, white with a narrow violet glow, brighter where they cross
+  float s = D * 1.1547005, far = 1e9;
   for (float i = -1.; i < 2.; i++) { float x = round(u.x / D) + i, m = round(u.y / s - x * .5 - .5); far = min(far, length(u - vec2(x * D, (m + x * .5 + .5) * s))); }
-  lit += vec3(58., 64., 240.) * exp(-far / 6.);
+  vec3 lit = vec3(170., 165., 130.) * exp(-near * near / 1.5) + vec3(78., 62., 215.) * exp(-near / 4.2) + vec3(80., 80., 190.) * exp(-far / 6.);
   // the wave goes up. a point brightens and fades within 2.8 s
   float at = mod(t + u.y * .00264 - 2.034 + ${(LOOP / 2).toFixed(4)}, ${LOOP.toFixed(4)}) - ${(LOOP / 2).toFixed(4)}, e = abs(at) < 1.4 ? pow(cos(at / 1.4 * 1.5707963), 2.6) : 0.;
   c += lit * e;

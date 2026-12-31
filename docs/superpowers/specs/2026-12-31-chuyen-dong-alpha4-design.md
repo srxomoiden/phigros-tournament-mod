@@ -15,7 +15,7 @@ chúng chuyển động và có tiếng, để trận đấu có cảm giác nh�
 
 - Chuyển động cho phòng chờ, đoạn mở màn có tung đồng xu, màn chọn–cấm và màn kết quả
 - 9 tiếng của bộ A
-- Nền phát sáng cho màn chọn–cấm, theo video mẫu ngày 31/12/2026
+- Nền kính mờ có viền phát sáng cho màn chọn–cấm, theo video mẫu và góp ý ngày 31/12/2026
 - Nút **Reduce motion** trong cài đặt
 - Không bốc microwav và Cereris nữa (lỗi chương 8)
 
@@ -91,18 +91,20 @@ trong video. Nhưng mod chưa dựa vào nó được:
 
 molly hiểu mã của game hơn, nên có thể đổi sang bản gốc sau.
 
-**Nên mình vẽ lại**, theo số đo từ video ([`nen.js`](../../giao-dien/chuyen-dong/nen.js)), không lấy hình nào của game:
+**Nên mình vẽ lại** ([`nen.js`](../../giao-dien/chuyen-dong/nen.js)), không lấy hình nào của game. Độ cong của lưới và nhịp sóng theo số đo từ video.
+Khác video ở chỗ bạn yêu cầu: các ô không sáng lên, chỉ viền sáng.
 
-- Lưới tam giác méo như qua thấu kính. Nét trắng mảnh, quầng tím xanh, giao điểm sáng nhất
+- Lưới tam giác méo như qua thấu kính, mỗi ô là một tấm kính mờ đậm nhạt hơi khác nhau
+- Khi sóng tới, chỉ đường viền sáng: nét trắng với quầng tím hẹp, giao điểm sáng nhất
 - Sóng sáng đi từ dưới lên, cứ 4,77 giây một đợt, mỗi điểm sáng lên rồi tắt trong 2,8 giây
-- Lúc không có sóng chỉ còn nền mờ xám tím và lưới rất nhạt
+- Lúc không có sóng chỉ còn kính mờ và viền rất nhạt
 
 **Trên điện thoại** đó là một clip không tiếng 1600×720, 30 hình/giây, khoảng 1 MB, lặp lại đúng lúc không có sóng. Phigros++ có sẵn hàm phát clip
 và dùng chính hàm đó trong danh sách mod. Trong lúc clip chưa sẵn sàng, hoặc máy không phát được, thì hiện ảnh tĩnh của lưới.
 
 **Chữ vẫn phải đọc được** khi sóng đi qua, nên như trong game: **[tự chọn]**
 
-- Tên màn, các lượt, hai người chơi, câu nhắc và đồng hồ nằm trên tấm đen mờ 62%, chữ phụ đậm hơn một chút
+- Tên màn, các lượt, hai người chơi, câu nhắc và đồng hồ nằm trên tấm đen mờ 66%, chữ phụ đậm hơn một chút
 - Lúc tung đồng xu nền tối đi 60%, rồi sáng lên khi các bài mở ra
 
 ## 5. Âm thanh

@@ -6,8 +6,8 @@
 
 Giữ nguyên màu, bố cục và chữ của alpha.3, chỉ thêm chuyển động cho phòng chờ, đoạn mở màn, màn ban/pick và màn kết quả.
 
-Nền phát sáng của màn ban/pick thêm sau, **chờ duyệt**. Nó vẽ theo số đo từ một video quay màn hình game (nền của Desultory Signals), không
-lấy hình nào của game. `nen.js` là bản vẽ, lệnh này xuất clip lặp và ảnh tĩnh cho mod:
+Nền kính mờ có viền phát sáng của màn ban/pick thêm sau, **chờ duyệt**. Độ cong của lưới và nhịp sóng đo từ một video quay màn hình game (nền
+của Desultory Signals), không lấy hình nào của game. `nen.js` là bản vẽ, lệnh này xuất clip lặp và ảnh tĩnh cho mod:
 
 ```bash
 node docs/giao-dien/chuyen-dong/film.mjs lights /tmp/nen.mp4 /tmp/nen.jpg

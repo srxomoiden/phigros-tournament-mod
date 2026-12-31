@@ -11,7 +11,7 @@ const SONGS = [["Glass Meridian", "Ayane Holt", "IN 15.8", "glass"], ["Paper Lan
 const NAMES = { me: ["Lumi", "#2418", "RKS 15.87"], them: ["Kaito_Mochi", "#0814", "RKS 15.92"] };
 
 // over the lights of nen.js, what's read lies on black plates as in the game's own song list, and what's faint is less so
-const PLATE = 0.62, FAINT = 0.75;
+const PLATE = 0.66, FAINT = 0.75;
 const plate = (x, top, w, h, k = 1, a = PLATE) => B(x, top, w * k, h, BLACK, a);
 function behind(t) { c.drawImage(grid(Math.max(0, t - FLY + 0.2)), 0, 0, W, H); const dim = 0.6 * (1 - both(seg(t, FLY, FLY + 0.6))); if (dim) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, W, H); } }
 

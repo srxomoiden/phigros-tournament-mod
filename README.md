@@ -98,7 +98,7 @@ reviewed and asks to let it reach its server: agree to both.
   - [ ] Duyệt thiết kế và kế hoạch
   - [ ] Lập trình và kiểm thử, có cài đặt giảm chuyển động
   - [ ] Bỏ hai bài của chương 8 khỏi lượt rút
-  - [ ] Nền phát sáng cho màn ban/pick: đã vẽ theo video mẫu, chờ duyệt
+  - [ ] Nền kính mờ, viền phát sáng cho màn ban/pick: đã vẽ, chờ duyệt
 - [ ] Giải lớn
   - [x] Viết [brief](docs/brief.md) bằng tiếng Anh: luật 1v1, giải loại trực tiếp, ban tổ chức
   - [x] Duyệt brief

@@ -213,7 +213,7 @@ ctx.fresh                           -- màn này vừa mở ở lần vẽ này
 ```lua
 lights.draw(V)              -- phần "lights", vẽ đầu tiên của màn: ảnh tĩnh, rồi clip khi đã sẵn sàng
 lights.dim(from, last)      -- lớp tối 60% lúc mở màn, tan đi từ giây `from` trong `last` giây
-lights.plate(root, box, a)  -- tấm đen nghiêng sau chữ, a mặc định 0,62
+lights.plate(root, box, a)  -- tấm đen nghiêng sau chữ, a mặc định 0,66
 ```
 
 Game giả thêm `ui.video(parent, name, pos, size, path, poster, pivot)`: tệp phải có trong mod, `clip = "ready" | "never" | "bad"` khi `boot`.
