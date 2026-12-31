@@ -225,8 +225,3 @@ A first test with 8 friends after step 2 would tell a lot before going for 50.
 2. Can players be told about their match when the game is closed?
 3. How many tournaments may one player host at a time?
 4. Do Exoplanetary Mirage and Entrance to the Chaos have scenes that can be opened like the others?
-
-## Licence and credit
-
-The code is [AGPL-3.0](../LICENSE), like Phigros++. The countdown's heartbeat (`mod/sounds/heartbeat.ogg`) is **not** under it:
-its source still has to be checked, so please don't reuse it. Most other documents in this repository are in Vietnamese.
