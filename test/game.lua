@@ -199,7 +199,7 @@ end
 local function node(kind, name, parent, pos, size, pivot)
   local raw = { kind = kind, name = name, parent = parent, pos = pos or { 0, 0 }, size = size or { 0, 0 },
     pivot = pivot or { 0, 0 }, children = {}, props = {}, faces = {}, added = {}, scale = { 1, 1 }, turn = 0, alive = true }
-  if kind ~= "clip" and kind ~= "sound" then G.made = G.made + 1 end -- only what's drawn
+  if kind ~= "clip" and kind ~= "sound" and kind ~= "texture" then G.made = G.made + 1 end -- only what's drawn
   if parent then parent.children[#parent.children + 1] = raw end
   return raw
 end
@@ -499,6 +499,20 @@ function kit.bar(parent, name, pos, size, colour)
   n.color = colour
   return n
 end
+function kit.fit(view, texture)
+  local raw, picture = rawget(view, "raw"), rawget(texture, "raw")
+  local by = math.min(raw.size[1] / picture.shape[1], raw.size[2] / picture.shape[2])
+  raw.size, raw.picture = { picture.shape[1] * by, picture.shape[2] * by }, picture.name
+end
+function kit.video(parent, name, pos, size, path, poster, pivot)
+  if options.clip == "bad" then error("no video here", 0) end
+  if not path:find("^mod/") or not host.file(path:sub(5)) then error("no file " .. path, 0) end
+  local n = kit.place(parent, name, "RawImage", pos, size, pivot)
+  n.color = { 1, 1, 1, poster and 1 or 0.08 }
+  if poster then kit.fit(n, poster) end
+  rawget(n, "raw").film = { path = path:sub(5), from = G.clock + 0.2 }
+  return n
+end
 function kit.cover(parent, name, pos, size, id, level, sharp)
   needs("ui.cover's song", id, "string")
   local n = kit.bar(parent, name, pos, size, C.dark)
@@ -785,7 +799,7 @@ local function classes()
     end })
   end
   if options.gone then UE[options.gone], UE.Object[options.gone] = nil, nil end
-  local shapes = { Mask = "Mask", RectMask2D = "RectMask2D" }
+  local shapes = { Mask = "Mask", RectMask2D = "RectMask2D", RawImage = "RawImage" }
   if options.gone then shapes[options.gone] = nil end
   UE.UI = space("UnityEngine.UI.", shapes)
   local videos = options.videos
@@ -949,7 +963,17 @@ local function globals()
   P.root = "data"
   P.dir = function() return "mod/" end
   P.write = function(path, bytes) options.files[data(path)] = bytes end
-  P.read = function(path) return options.files[data(path)] or error("no file " .. path, 0) end
+  -- a picture's bytes are only its name here
+  P.texture = function(bytes)
+    local raw = node("texture", bytes:match("^bytes of (.+)$") or error("not a picture", 0))
+    if options.clip == "none" then error("the picture can't be read", 0) end
+    raw.shape = { 1600, 720 }
+    return face(raw, "component")
+  end
+  P.read = function(path)
+    if path:find("^mod/") then return host.file(path:sub(5)) and "bytes of " .. path:sub(5) or error("no file " .. path, 0) end
+    return options.files[data(path)] or error("no file " .. path, 0)
+  end
   P.exists = function(path) return options.files[data(path)] ~= nil end
   P.remove = function(path) options.files[data(path)] = nil end
   P.fetch = function(method, url, body, done, timeout)
@@ -1193,6 +1217,7 @@ function bridge.scan()
     if mask and mask.enabled and not mask.showMaskGraphic then light = 0 end
     found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = wide * raw.size[1], h = high * raw.size[2], pivot = raw.pivot,
       text = p.text, size = p.fontSize and high * p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
+      picture = raw.picture, film = raw.film and raw.film.path, playing = raw.film and options.clip == "ready" and G.clock >= raw.film.from and G.clock - raw.film.from or nil,
       avatar = raw.avatar, font = p.font, tap = raw.tap ~= nil, parent = raw.parent and raw.parent.name, alpha = light, turn = raw.turn,
       clips = clips, order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil }
   end)

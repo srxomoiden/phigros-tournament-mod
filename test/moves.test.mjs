@@ -667,3 +667,114 @@ describe("the end of a match", () => {
     g.forgive();
   });
 });
+
+describe("the lights behind the picks and bans", () => {
+  const lit = (g) => g.scan().filter((p) => p.picture);
+  const film = (g) => g.scan().filter((p) => p.film);
+  const plates = (g) => g.scan().filter((p) => p.name === "phigros-1v1-plate");
+
+  test.each([1920, 2400, 2520])("cover a screen of %d from the first frame, under everything else", async (width) => {
+    const g = await scene("choosing", { width, first: true });
+    const pieces = g.scan().filter((p) => p.parent !== undefined && p.name !== "phigros-1v1-shade" && p.kind !== "panel" && p.kind !== "canvas");
+    const drawn = pieces.filter((p) => ["RawImage", "bar", "rect", "text", "cover"].includes(p.kind));
+    expect(drawn[0]).toMatchObject({ kind: "RawImage", picture: "lights.jpg", tap: false });
+    const [p] = lit(g);
+    expect(p.x).toBeLessThanOrEqual(0);
+    expect(p.x + p.w).toBeGreaterThanOrEqual(width);
+    expect(p.y).toBeLessThanOrEqual(0);
+    expect(p.y + p.h).toBeGreaterThanOrEqual(1080);
+    expect(p.w / p.h).toBeCloseTo(1600 / 720, 3);
+    expect(p.x + p.w / 2).toBeCloseTo(width / 2, 1);
+  });
+
+  test("play one clip through turns, picks and bans, which can be tapped as before", async () => {
+    const g = await scene("choosing");
+    g.tick(2);
+    const [before] = film(g);
+    expect(before).toMatchObject({ film: "lights.mp4", tap: false });
+    expect(lit(g)).toHaveLength(1); // not the still one under it as well
+    expect(before.playing).toBeGreaterThan(1);
+    expect(g.touch(400, 600)).toBe(true);
+    g.tick(0.5);
+    expect(g.touch(1920 - 250, 1080 - 974)).toBe(true);
+    expect(g.said.filter((m) => m.t === "choose")).toHaveLength(1);
+    g.tell(state("choosing", { left: 30_000, turn: 2, cards: SCENES.theirs.state.cards }));
+    g.tick(1);
+    expect(film(g)).toHaveLength(1);
+    expect(Math.abs(film(g)[0].playing - before.playing - 1.5)).toBeLessThan(0.2); // give or take the frames of the taps
+  });
+
+  test.each(["never", "bad", "none"])("aren't needed: a clip that's %s", async (clip) => {
+    const g = await scene("choosing", { clip });
+    g.tick(2);
+    expect(lit(g).map((p) => p.picture)).toEqual(clip === "none" ? [] : ["lights.jpg"]);
+    expect(lit(g).filter((p) => p.playing !== undefined && p.playing !== null)).toEqual([]);
+    expect(g.touch(400, 600)).toBe(true);
+    g.tick(0.5);
+    expect(g.touch(1920 - 250, 1080 - 974)).toBe(true);
+    expect(g.said.filter((m) => m.t === "choose")).toHaveLength(1);
+    g.emit("scene", "SongSelector");
+    g.tick(5);
+    expect(g.logs.filter((l) => /lights/.test(l)).length).toBeLessThanOrEqual(1);
+  });
+
+  test("stand still with less motion", async () => {
+    const g = await scene("choosing", { moves: false });
+    g.tick(3);
+    expect(film(g)).toEqual([]);
+    expect(lit(g)).toHaveLength(1);
+  });
+
+  test("are gone with the screen, and only there", async () => {
+    const g = await scene("choosing");
+    g.tick(2);
+    g.tell(SCENES.between.state, 6);
+    g.tick(1);
+    expect(lit(g)).toEqual([]);
+    for (const name of ["waiting", "won", "list"]) expect(lit(await scene(name))).toEqual([]);
+    const h = await scene("choosing");
+    h.tick(2);
+    h.emit("scene", "SongSelector");
+    h.tick(0.1);
+    expect(lit(h)).toEqual([]);
+  });
+
+  test("are dimmed while the coin flips, until the board is open or it's skipped", async () => {
+    const dark = (g) => g.scan().find((p) => p.name === "phigros-1v1-dimmed")?.colour[3] ?? 0;
+    for (const skip of [false, true]) {
+      const g = await scene("waiting");
+      g.tick(3);
+      g.tell(state("choosing", { left: 30_000 }), 1.5);
+      expect(lit(g)).toHaveLength(1);
+      expect(film(g)).toEqual([]);
+      expect(dark(g)).toBeCloseTo(0.6);
+      if (skip) g.touch(960, 500);
+      g.tick(skip ? 0.3 : 1.55);
+      expect(dark(g)).toBeGreaterThan(0);
+      expect(dark(g)).toBeLessThan(0.6);
+      g.tick(0.7);
+      expect(dark(g)).toBe(0);
+      expect(film(g)).toHaveLength(1);
+    }
+  });
+
+  test.each(WIDTHS)("leave every text outside the cards on a dark plate ($width, long names: $long)", async (options) => {
+    for (const name of ["choosing", "theirs", "choosing5", "chosen5"]) {
+      const g = await scene(name, options);
+      g.tick(4);
+      const under = plates(g);
+      const texts = g.scan().filter((p) => p.kind === "text" && p.text && !clear(p) && (p.y + p.h / 2 < 1080 - 746 || p.y + p.h / 2 > 1080 - 156) && p.x > -1000);
+      expect(texts.length).toBeGreaterThan(8);
+      for (const t of texts) {
+        const middle = t.y + t.h / 2, left = t.x, right = t.x + t.w;
+        const on = under.filter((p) => {
+          const lean = (y) => (p.y + p.h - y) * 0.268;
+          const [high, low] = [middle + t.size * 0.35, middle - t.size * 0.35];
+          return low >= p.y && high <= p.y + p.h && left >= p.x - lean(high) - 1 && right <= p.x + p.w - lean(low) + 1;
+        });
+        const box = g.scan().filter((p) => p.kind === "bar" && (p.colour?.[3] ?? 1) > 0.99 && p.y <= middle && p.y + p.h >= middle && p.x - p.h * 0.268 <= left && p.x + p.w >= right);
+        expect(on.length + box.length, `${name}: ${t.text}`).toBeGreaterThan(0);
+      }
+    }
+  });
+});

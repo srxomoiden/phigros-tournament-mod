@@ -73,9 +73,16 @@ function piece(p) {
     return box(p.x - lean, top, p.w + lean, p.h, `background:${p.cover ? art : rgba(colour)};${p.cover ? `opacity:${colour[3] ?? 1};` : ""}clip-path:polygon(${lean}px 0,100% 0,calc(100% - ${lean}px) 100%,0 100%)`);
   }
   if (p.avatar !== undefined) return box(p.x, top, p.w, p.h, `opacity:${colour[3] ?? 1};background:radial-gradient(circle at 50% 40%,#ffe3cf 28%,transparent 29%),hsl(${hue(p.avatar)} 55% 50%)`);
+  if (p.picture) return box(p.x, top, p.w, p.h, `background:url(${picture(p)}) 0 0/100% 100%`);
   if (p.kind === "rect") return box(p.x, top, p.w, p.h, `background:${rgba(colour)}`);
   return "";
 }
+
+// what a picture or a clip shows. film.mjs puts the clip's own frames here, else it's the still picture
+export const frames = {};
+const stills = {};
+const picture = (p) => (p.playing !== undefined && frames[p.film]?.[Math.floor(p.playing * 30) % frames[p.film].length])
+  || (stills[p.picture] ??= `data:image/jpeg;base64,${fs.readFileSync(new URL(`../mod/${p.picture}`, import.meta.url)).toString("base64")}`);
 
 const face = `@font-face{font-family:Game;src:url(data:font/ttf;base64,${fs.readFileSync(FONT).toString("base64")})}`;
 export const STYLE = `<style>${face}body{margin:0;background:#1b2a33}div{position:absolute;font-family:Game,sans-serif;font-variant-numeric:tabular-nums}</style>`;

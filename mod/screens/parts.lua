@@ -19,6 +19,11 @@ function parts.bar(root, x, y, width, height, colour)
   return ui.bar(root, "phigros-1v1-bar", at(x, y), { width, height }, colour)
 end
 
+-- what's behind the texts that are read over the lights, so that they stay clear as a wave goes by
+function parts.plate(root, x, y, width, height, dark)
+  return ui.bar(root, "phigros-1v1-plate", at(x, y), { width, height }, { 0, 0, 0, dark or 0.66 })
+end
+
 -- takes the taps of a high slanted piece. the game only looks for a finger in a piece's rectangle, which a slanted one
 -- hangs out of at the bottom: rectangles further left one under another follow it
 function parts.tappable(V, root, x, y, width, height, fn)
@@ -97,12 +102,13 @@ function parts.avatar(root, pos, size, player)
   return ui.avatar(root, "phigros-1v1-avatar", pos, size, player.avatar or "")
 end
 
--- a player's name and #number from the middle of its left, cut to a width. gives how wide it is
-function parts.name(V, root, pos, size, player, width, ink)
+-- a player's name and #number from the middle of its left, cut to a width. gives how wide it is. faint is how much of the
+-- ink the number has
+function parts.name(V, root, pos, size, player, width, ink, faint)
   ink = ink or C.white
   local small, gap = size * 0.7, size * 0.2
   local number = player.number and ("#%04d"):format(player.number)
-  local tag = number and V.text(root, pos, small, number, { ink[1], ink[2], ink[3], 0.5 })
+  local tag = number and V.text(root, pos, small, number, { ink[1], ink[2], ink[3], faint or 0.5 })
   local room = tag and tag.preferredWidth + gap or 0
   local name = V.text(root, pos, size, player.name, ink, 3, nil, width - room).preferredWidth
   if tag then tag.transform.anchoredPosition = { pos[1] + name + gap, pos[2] } end
@@ -145,10 +151,11 @@ function parts.name_of(card)
   return s and s.name or card.id, s and s.composer or ""
 end
 
--- the line under the title while this phone is cut off
-function parts.line(V, match)
+-- the line under the title while this phone is cut off, on a plate over the lights
+function parts.line(V, match, plated)
   local down = not match.up and not match.closed
   V.part("line", tostring(down), function(root)
+    if down and plated then parts.plate(root, 205, 102, 340, 34) end
     if down then V.text(root, at(222, 118), 26, "Connecting again...", C.red) end
   end)
 end

@@ -1,11 +1,12 @@
 -- the picks and bans: a tap chooses a chart, the button takes it. what was made of them stays a moment at the end
 local motion, moves, sound = require("motion"), require("moves"), require("sound")
-local parts = require("screens.parts")
+local lights, parts = require("screens.lights"), require("screens.parts")
 local C, DANGER = phigrospp.ui.colours, phigrospp.ui.danger
 local at = parts.at
 
 local TURN = 30000 -- ms
 local TOP, HIGH = 156, 590 -- of the cards
+local DIM = { 1, 1, 1, 0.75 } -- of the lesser texts, clearer than elsewhere over the lights
 local WORDS = { pick = "Pick", ban = "Ban", decider = "Decider" }
 local EDGES = { open = { 1, 1, 1, 0.1 }, ban = { 1, 1, 1, 0.1 }, pick = { 1, 1, 1, 0.75 }, decider = C.gold }
 local TAGS = { pick = { C.white, parts.BLACK }, ban = { { 0.165, 0.165, 0.18, 1 }, C.red }, decider = { C.gold, parts.BLACK } }
@@ -206,7 +207,7 @@ local function steps(V, root, s, from, was)
   local middle = (wide - parts.lean(64)) / 2
   local function label(under, i, on, come)
     local each, past = s.steps[i], i < s.turn
-    local ink = on and parts.BLACK or { 1, 1, 1, past and 0.9 or 0.6 }
+    local ink = on and parts.BLACK or { 1, 1, 1, past and 0.9 or 0.75 }
     moves.lift(under, 34, 64, come, 0.35, 1, function(inner)
       if each then
         parts.avatar(inner, at(left(i) + middle - 52, 66), 40, s.players[each.by]).color = { 1, 1, 1, (on or past) and 1 or 0.55 }
@@ -224,7 +225,10 @@ local function steps(V, root, s, from, was)
       label(under, i, true)
     end
     local function unlit(under)
-      moves.open(under, box, { from = opens }, function(inner) parts.bar(inner, box[1], 34, wide, 64, C.faint) end)
+      moves.open(under, box, { from = opens }, function(inner)
+        parts.plate(inner, box[1], 34, wide, 64)
+        parts.bar(inner, box[1], 34, wide, 64, C.faint)
+      end)
       label(under, i, false, opens + 0.15)
     end
     if not on then
@@ -254,6 +258,7 @@ local function row(V, root, s, i, who, on, turned, came, word, said, was)
   local p, y = s.players[who], 850 + (i - 1) * 82
   local box = { 115, y, 621, 72 }
   moves.open(root, box, { from = came, last = 0.45 }, function(inner)
+    parts.plate(inner, 115, y, 621, 72)
     local new = on and turned and not moves.over(turned, 0.36)
     local before = new and parts.bar(inner, 115, y, 621, 72, C.faint) or nil
     moves.open(inner, box, { from = new and turned or nil, last = 0.36, before = before }, function(under)
@@ -261,9 +266,9 @@ local function row(V, root, s, i, who, on, turned, came, word, said, was)
     end)
     V.text(inner, at(136, y + 36), 32, i == 1 and "A" or "B", C.gold)
     parts.avatar(inner, at(178, y + 36), 52, p)
-    parts.name(V, inner, at(246, y + 36), 34, p, 320)
-    local width = moves.say(V, said, { was = was and { was, (was == "Banning" or was == "Picking") and C.white or C.dim } })(inner, at(692, y + 36), 28,
-      word, on and C.white or C.dim, 5, { 1, 0.5 }).preferredWidth
+    parts.name(V, inner, at(246, y + 36), 34, p, 320, nil, 0.75)
+    local width = moves.say(V, said, { was = was and { was, (was == "Banning" or was == "Picking") and C.white or DIM } })(inner, at(692, y + 36), 28,
+      word, on and C.white or DIM, 5, { 1, 0.5 }).preferredWidth
     if not on or motion.still() then return end
     -- they're thinking
     local dots = {}
@@ -287,15 +292,24 @@ function choosing.draw(V, ctx)
   end
   local function first(seconds) return ctx.fresh and began + seconds or nil end
 
+  lights.draw(V, ctx.opens)
+  V.part("plates", "", function(root)
+    for _, each in ipairs({ { -60, 10, 238, 104, 0.8, 0 }, { 208, 10, 430, 104, 0.66, 0 }, { 780, 832, V.width - 1180, 128, 0.66, 0.26 },
+      { V.width - 400, 936, 320, 76, 0.66, 0.45 } }) do
+      local x, y, width, high, dark, late = table.unpack(each)
+      moves.open(root, { x, y, width, high }, { from = began + late, edge = false }, function(inner) parts.plate(inner, x, y, width, high, dark) end)
+    end
+  end)
   V.part("timer", "", function(root)
     root = moves.wait(root, landed and began)
+    parts.plate(root, 0, 0, V.width + 10, 12, 0.6)
     phigrospp.ui.rect(root, "phigros-1v1-track", at(0, 6), { V.width, 12 }, { 1, 1, 1, 0.12 })
     bar = phigrospp.ui.rect(root, "phigros-1v1-left", at(0, 6), { V.width, 12 }, { 1, 1, 1, 0.62 })
     beat = phigrospp.ui.rect(root, "phigros-1v1-beat", at(0, 0), { V.width, 12 }, { 1, 1, 1, 0 }, { 0, 1 })
   end)
   local top = since("top", "", first(0))
   V.part("top", "", function(root) parts.top(V, moves.wait(root, landed), "Pick and ban", ctx.leave, nil, not landed and top or nil) end)
-  parts.line(V, match)
+  parts.line(V, match, true)
 
   local turned, turn, new = since("turn", s.turn, first(WHITE))
   if new and turn then filled = { from = turned, at = bar.transform.sizeDelta.x / V.width } end
@@ -353,12 +367,15 @@ function choosing.draw(V, ctx)
   local lower, below = since("under", under, first(0.53))
   V.part("prompt", line .. "\n" .. under, function(root)
     moves.say(V, lined, above and { was = { above, C.white } } or { letters = 0.014 })(root, at(790, 874), 44, line, C.white, 3, nil, V.width - 1230)
-    moves.say(V, lower, { was = below and { below, C.dim } })(root, at(790, 926), 28, under, C.dim, 3, nil, V.width - 1230)
+    moves.say(V, lower, { was = below and { below, DIM } })(root, at(790, 926), 28, under, DIM, 3, nil, V.width - 1230)
   end)
   V.part("clock", tostring(s.phase), function(root)
     root = moves.wait(root, landed)
     shown, clock = nil, nil
     if s.phase ~= "choosing" then return end
+    moves.open(root, { V.width - 363, 792, 320, 118 }, { from = first(0.31), edge = false }, function(inner)
+      parts.plate(inner, V.width - 363, 792, 320, 118)
+    end)
     if motion.still() then
       clock = { text = V.text(root, at(V.width - 250, 846), 84, "", C.white, 4, { 0.5, 0.5 }) }
       return
