@@ -212,6 +212,15 @@ function moves.pop(root, x, y, from, last, scale, draw)
   return outer
 end
 
+-- a group away from the screen until a second
+function moves.wait(root, till)
+  if over(till, 0) then return root end
+  local group = ui.group(root, "phigros-1v1-waits")
+  group.anchoredPosition = { -AWAY, 0 }
+  motion.at(group, till, function() group.anchoredPosition = { 0, 0 } end)
+  return group
+end
+
 -- a picture falling into its place from `high` over it
 function moves.drop(image, pos, colour, from, last, high)
   if over(from, last) then return end
@@ -354,6 +363,25 @@ function moves.rays(root, box, from, o)
         r.shape.transform.sizeDelta = { long, r.thick }
         r.shape.transform.anchoredPosition = at(r.right and r.x + r.far * out or r.x - r.far * out - long, r.y)
         r.shape.color = faded(o.colour, (1 - k) * 0.9)
+      end
+    end
+  end)
+end
+
+-- short lines leaving a point upwards all around
+function moves.sparks(root, x, y, from, colour)
+  moment(root, from, 0.45, function(group)
+    local lines = {}
+    for i = 1, 7 do
+      local angle = math.pi * (i - 0.5) / 7
+      lines[i] = { angle = angle, shape = ui.rect(group, "phigros-1v1-spark", at(x, y), { 18, 4 }, colour) }
+      lines[i].shape.transform.localEulerAngles = { 0, 0, math.deg(angle) }
+    end
+    return function(k)
+      local far = 46 + 60 * motion.out3(k)
+      for _, each in ipairs(lines) do
+        each.shape.transform.anchoredPosition = at(x + math.cos(each.angle) * far, y - math.sin(each.angle) * far)
+        each.shape.transform.sizeDelta, each.shape.color = { 18 * (1 - k), 4 }, faded(colour, 1 - k)
       end
     end
   end)

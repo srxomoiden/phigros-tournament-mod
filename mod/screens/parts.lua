@@ -154,7 +154,7 @@ function parts.line(V, match)
 end
 
 -- a match's songs from the top, one row each: what's played, who picked it, how both did. what(round, i) may say
--- something in place of the accuracies. gives where the last one ends
+-- something in place of the accuracies. gives where the last one ends. box.from is when they open, one after another
 function parts.songs(V, root, state, box, note)
   local count = #state.rounds
   local step = math.min(box.step, box.height / count)
@@ -164,39 +164,46 @@ function parts.songs(V, root, state, box, note)
   local low, small = high * 0.59 + plate / 2, math.max(20, 26 * k)
   local first, second = box.width - 220, box.width - 50
   for i, side in ipairs({ mine, theirs }) do
-    parts.avatar(root, at(box.x + (i == 1 and first or second) - 96, box.y - 40), 48, state.players[side])
+    local x, y = box.x + (i == 1 and first or second) - 96, box.y - 40
+    moves.pop(root, x + 24, y, box.from and box.from + 0.53 + i * 0.07, 0.3, function(k) return math.max(0.001, motion.back(k)) end, function(under)
+      parts.avatar(under, at(x, y), 48, state.players[side])
+    end)
   end
   for i, round in ipairs(state.rounds) do
+    local from = box.from and box.from + 0.08 + i * 0.1
     local card = state.cards[round.card]
     local x, y = box.x - (box.leaning and parts.lean((i - 1) * step) or 0), box.y + (i - 1) * step
     local said, ink = note(round, i)
     local a, b = round.plays[mine], round.plays[theirs]
-    parts.bar(root, x, y, box.width, high, i == state.round and box.lit and parts.OWN or box.colour)
-    parts.cover(root, x, y, box.art * k, high, card)
-    local left = x + box.art * k + 6
-    local room = first - 144 - (left - x)
-    if said and not a and not b then room = box.width - 230 - (left - x) end
-    V.text(root, at(left, y + high * 0.31), math.max(26, 36 * k), (parts.name_of(card)), C.white, 3, nil, room)
-    parts.level(V, root, left - 2, y + low - plate / 2, plate * 2.7, plate, card)
-    local tag = left + plate * 2.9
-    if card.by and not round.tiebreak then
-      parts.avatar(root, at(tag, y + low), plate * 0.95, state.players[card.by])
-      V.text(root, at(tag + plate * 1.2, y + low), small, "Pick", C.dim)
-    else
-      V.text(root, at(tag, y + low), small, round.tiebreak and "Tiebreak" or "Decider", C.gold)
-    end
-    if a or b then
-      local size = box.size * math.max(k, 0.7)
-      for each, play in ipairs({ a, b }) do
-        local other = each == 1 and b or a
-        local value = play and text.accuracy(play.accuracy) or said or ""
-        local shown = V.text(root, at(x + (each == 1 and first or second), y + high / 2), size, value,
-          (not play or other and play.accuracy < other.accuracy) and C.dim or C.white, 5, { 1, 0.5 })
-        if not play then box.live = shown end
+    moves.open(root, { x, y, box.width, high }, { from = from, last = 0.5, right = true }, function(root)
+      parts.bar(root, x, y, box.width, high, i == state.round and box.lit and parts.OWN or box.colour)
+      parts.cover(root, x, y, box.art * k, high, card)
+      local left = x + box.art * k + 6
+      local room = first - 144 - (left - x)
+      if said and not a and not b then room = box.width - 230 - (left - x) end
+      moves.say(V, from and from + 0.2)(root, at(left, y + high * 0.31), math.max(26, 36 * k), (parts.name_of(card)), C.white, 3, nil, room)
+      parts.level(V, root, left - 2, y + low - plate / 2, plate * 2.7, plate, card)
+      local tag = left + plate * 2.9
+      if card.by and not round.tiebreak then
+        parts.avatar(root, at(tag, y + low), plate * 0.95, state.players[card.by])
+        V.text(root, at(tag + plate * 1.2, y + low), small, "Pick", C.dim)
+      else
+        V.text(root, at(tag, y + low), small, round.tiebreak and "Tiebreak" or "Decider", C.gold)
       end
-    elseif said then
-      V.text(root, at(x + box.width - 60, y + high / 2), 32 * math.max(k, 0.7), said, ink or C.white, 5, { 1, 0.5 })
-    end
+      if a or b then
+        local size = box.size * math.max(k, 0.7)
+        for each, play in ipairs({ a, b }) do
+          local other = each == 1 and b or a
+          local value = play and text.accuracy(play.accuracy) or said or ""
+          local shown = V.text(root, at(x + (each == 1 and first or second), y + high / 2), size, value,
+            (not play or other and play.accuracy < other.accuracy) and C.dim or C.white, 5, { 1, 0.5 })
+          if not play then box.live = shown end
+          if play then moves.count(shown, from and from + 0.25, 0.55, function(k) return text.accuracy(play.accuracy * k) end) end
+        end
+      elseif said then
+        V.text(root, at(x + box.width - 60, y + high / 2), 32 * math.max(k, 0.7), said, ink or C.white, 5, { 1, 0.5 })
+      end
+    end)
   end
   return box.y + (count - 1) * step + high
 end

@@ -24,11 +24,12 @@ local V = setmetatable({
 }, { __index = view })
 local DRAWN = { list = require("screens.list"), create = create, waiting = require("screens.waiting"), choosing = require("screens.choosing"),
   between = require("screens.between"), result = require("screens.result") }
-local way = require("screens.way")
+local ending, way = require("screens.ending"), require("screens.way")
 local ctx = { match = match } -- what the screens are drawn from, and what they do
 local page -- "list", "create" or nothing
 local stale, filled = true, nil -- whether something changed since it was drawn, when the song list filled in
 local reading = false
+local ended = false -- whether the match ended and its result is still to be told
 local before, set -- the phase last seen, until when the picks and bans made are shown
 
 -- the screen for a match's state, else for the page opened. nothing while a song is played
@@ -92,6 +93,7 @@ local function current()
   local phase = s and s.phase
   if phase ~= before then
     set = before == "choosing" and phase == "ready" and now() + SET or nil
+    ended = before ~= nil and phase == "over" -- not when the match is found over
     before = phase
     screens.refresh()
   end
@@ -109,6 +111,7 @@ on("update", log.guard(function()
   local screen = current()
   if not screen or not DRAWN[screen] or not placed() then
     way.stop()
+    ending.stop()
     return V.hide()
   end
   local drawn, shown = DRAWN[screen], V.shown()
@@ -116,15 +119,22 @@ on("update", log.guard(function()
     way.stop()
   elseif shown == "waiting" or shown == "result" then
     if not way.on() then way.start(V, match.state) end
-    if way.holding() then return end -- the old screen stays until it's hidden
   end
+  if screen ~= "result" then
+    ending.stop()
+  elseif ended then
+    ended, ctx.ended = false, true
+    if match.state.why ~= "left" then ending.start(V, match.state) end
+  end
+  if way.holding() or ending.holding() then return end -- the old screen stays until it's hidden
   if stale or V.shown() ~= screen then
     ctx.fresh = V.shown() ~= screen -- whether it just opened
     V.show(screen)
     stale = false
-    ctx.opens = way.opens()
+    ctx.opens = way.opens() or ending.opens()
     drawn.draw(V, ctx)
-    if ctx.fresh and way.on() then V.part("settled", "", moves.settle) end
+    ctx.ended = false
+    if ctx.fresh and ctx.opens then V.part("settled", "", moves.settle) end
   elseif drawn.frame then
     drawn.frame(V, ctx)
   end

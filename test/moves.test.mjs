@@ -544,3 +544,126 @@ describe("the way into the picks and bans", () => {
     g.forgive();
   });
 });
+
+describe("the end of a match", () => {
+  describe.each(WIDTHS)("on a screen of $width, long names: $long", (options) => {
+    test.each(["won", "close", "left", "draw"])("ends as it was: %s", (name) => same(name, { ...options, anyOrder: true }));
+  });
+
+  const enter = async (name, options, over) => {
+    const g = await scene(SCENES[name].state.songs === 5 ? "between5" : "between", options);
+    g.tick(3);
+    g.tell({ ...SCENES[name].state, ...over }, 0.02);
+    return g;
+  };
+  const over = (g) => g.scan().filter((p) => p.name.startsWith("phigros-1v1-ending"));
+  const count = (g, name) => g.heard.filter((s) => s.name === name).length;
+  const lost = { you: 2 };
+
+  test.each([["won", {}], ["close", lost], ["won", lost], ["draw", {}]])("adds the songs up, then is as it always is (%s, %o)", async (name, other) => {
+    const g = await enter(name, {}, other);
+    const said = SCENES[name].state.totals.map((t, i) => ({ total: t, name: ["Lumi", "Kaito_Mochi"][i], last: 0 }));
+    let most = 0;
+    for (let i = 0; i < 40; i++) {
+      g.tick(0.1);
+      const texts = g.scan().filter((p) => p.name === "phigros-1v1-text" && p.size === 85 && /%$/.test(p.text) && p.x > -1000);
+      const lowest = said.map((each) => each.total);
+      const values = texts.map((p) => parseFloat(p.text)).toSorted((a, b) => a - b);
+      if (values.length < 2) continue;
+      expect(values.at(-1)).toBeLessThanOrEqual(Math.max(...lowest) + 0.01);
+      expect(values.at(-1)).toBeGreaterThanOrEqual(most - 1e-6);
+      most = values.at(-1);
+    }
+    expect(most).toBeCloseTo(Math.max(...SCENES[name].state.totals), 2);
+    g.tick(2.7);
+    expect(over(g)).toEqual([]);
+    const h = keep(await made("between", {}));
+    h.tell({ ...SCENES[name].state, ...other });
+    h.tick(1);
+    expect(sorted(seen(g))).toEqual(sorted(seen(h)));
+  });
+
+  test("shows two close totals with all their digits before the winner is told", async () => {
+    const g = await enter("close");
+    g.tick(3.8);
+    expect(g.texts()).toEqual(expect.arrayContaining(["297.76001%", "297.76003%"]));
+  });
+
+  test("is loud for the winner and calm for the other", async () => {
+    const g = await enter("won"), h = await enter("won", {}, lost);
+    const shards = (each) => each.scan().filter((p) => p.name === "phigros-1v1-ending-shard").length;
+    for (const each of [g, h]) each.tick(3.7);
+    expect([count(g, "rise"), count(g, "win"), count(h, "rise"), count(h, "lose")]).toEqual([1, 0, 0, 0]);
+    for (const each of [g, h]) each.tick(0.5);
+    expect([count(g, "win"), count(g, "lose"), count(h, "win"), count(h, "lose")]).toEqual([1, 0, 0, 1]);
+    expect(shards(g)).toBeGreaterThan(20);
+    expect(shards(g)).toBeLessThanOrEqual(46);
+    expect(shards(h)).toBe(0);
+    g.tick(0.4);
+    expect(g.texts()).toContain(" wins");
+  });
+
+  test("takes as long with 5 songs, without a tiebreak in the totals", async () => {
+    const g = await enter("draw", {}, { winner: 1, why: "tiebreak" });
+    g.tick(3.85);
+    expect(g.texts()).not.toContain(" wins");
+    expect(g.texts().filter((t) => t === "495.67%").length).toBeGreaterThanOrEqual(2);
+    g.tick(0.8);
+    expect(g.texts()).toContain(" wins");
+    expect(count(g, "sweep")).toBe(1);
+  });
+
+  test("of a draw has no winner, and adds nothing up when the other left", async () => {
+    const g = await enter("draw");
+    g.tick(4.5);
+    expect(g.texts()).toContain("Draw");
+    expect(g.texts()).not.toContain(" wins");
+    expect([count(g, "win"), count(g, "lose"), count(g, "ready")]).toEqual([0, 0, 1]);
+    const h = await enter("left");
+    h.tick(0.2);
+    expect(over(h)).toEqual([]);
+    expect(h.texts()).toContain("Rematch");
+    expect(count(h, "win")).toBe(1);
+  });
+
+  test("is skipped by a tap, and Rematch can be pressed right after", async () => {
+    const g = await enter("won");
+    g.tick(1.5);
+    expect(g.touch(1200, 500)).toBe(true);
+    g.tick(0.6);
+    expect(g.texts()).not.toContain("Total accuracy");
+    expect(g.touch(1920 - 480, 130)).toBe(true);
+    expect(g.said.filter((m) => m.t === "rematch")).toHaveLength(1);
+  });
+
+  test("keeps a rematch asked for meanwhile, and stops for its picks and bans", async () => {
+    const g = await enter("won");
+    g.tick(1.5);
+    g.tell({ ...SCENES.won.state, rematch: [false, true] });
+    g.tick(5);
+    expect(g.texts()).toContain("Kaito_Mochi wants a rematch.");
+    const h = await enter("won");
+    h.tick(1.5);
+    h.tell(state("choosing", { left: 30_000, attempt: 3 }));
+    h.tick(1);
+    expect(over(h)).toEqual([]);
+    expect(h.texts()).toContain("Who picks first?");
+  });
+
+  test("isn't told again to who finds the match over", async () => {
+    const g = await scene("won", { first: true });
+    g.tick(1);
+    expect(over(g)).toEqual([]);
+    expect([count(g, "win"), count(g, "tick")]).toEqual([0, 0]);
+  });
+
+  test.each(["Mask", "RectMask2D", "CanvasGroup"])("ends on a phone without %s", async (gone) => {
+    const g = await scene("between", { gone });
+    g.tick(3);
+    g.tell(SCENES.won.state);
+    g.tick(8);
+    expect(over(g)).toEqual([]);
+    expect(g.texts()).toContain("Rematch");
+    g.forgive();
+  });
+});

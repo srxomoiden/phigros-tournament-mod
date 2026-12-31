@@ -275,15 +275,6 @@ local function row(V, root, s, i, who, on, turned, came, word, said, was)
   end)
 end
 
--- a group away from the screen until a second
-local function wait(root, till)
-  if not till or motion.time() >= till then return root end
-  local group = phigrospp.ui.group(root, "phigros-1v1-waits")
-  group.anchoredPosition = { -6000, 0 }
-  motion.at(group, till, function() group.anchoredPosition = { 0, 0 } end)
-  return group
-end
-
 function choosing.draw(V, ctx)
   local match = ctx.match
   local s = match.state
@@ -297,13 +288,13 @@ function choosing.draw(V, ctx)
   local function first(seconds) return ctx.fresh and began + seconds or nil end
 
   V.part("timer", "", function(root)
-    root = wait(root, landed and began)
+    root = moves.wait(root, landed and began)
     phigrospp.ui.rect(root, "phigros-1v1-track", at(0, 6), { V.width, 12 }, { 1, 1, 1, 0.12 })
     bar = phigrospp.ui.rect(root, "phigros-1v1-left", at(0, 6), { V.width, 12 }, { 1, 1, 1, 0.62 })
     beat = phigrospp.ui.rect(root, "phigros-1v1-beat", at(0, 0), { V.width, 12 }, { 1, 1, 1, 0 }, { 0, 1 })
   end)
   local top = since("top", "", first(0))
-  V.part("top", "", function(root) parts.top(V, wait(root, landed), "Pick and ban", ctx.leave, nil, not landed and top or nil) end)
+  V.part("top", "", function(root) parts.top(V, moves.wait(root, landed), "Pick and ban", ctx.leave, nil, not landed and top or nil) end)
   parts.line(V, match)
 
   local turned, turn, new = since("turn", s.turn, first(WHITE))
@@ -312,7 +303,7 @@ function choosing.draw(V, ctx)
 
   local gap = count > 5 and 22 or 24
   local wide = (V.width - 284 - (count - 1) * gap) / count
-  local heard
+  local heard, last
   for i, c in ipairs(s.cards) do
     local x, from = 218 + (i - 1) * (wide + gap), began + CARD + (i - 1) * NEXT
     -- what's made of a card is told once all are open, the decider after the last ban
@@ -325,7 +316,7 @@ function choosing.draw(V, ctx)
       motion.at(bar, told, ctx.refresh)
     end
     local _, _, now = since("told" .. i, state, first(0))
-    if now and was and state ~= "open" and heard ~= "ban" then heard = state == "ban" and "ban" or "pick" end
+    if now and was and state ~= "open" and heard ~= "ban" then heard, last = state == "ban" and "ban" or "pick", state == "decider" end
     V.part("card" .. i, ("%s %s %s %s"):format(c.id, c.level, state, count), function(root)
       shapes[i] = card(V, root, x, wide, c, state, s, from, told)
       parts.tappable(V, root, x, TOP, wide, HIGH, function()
@@ -336,7 +327,7 @@ function choosing.draw(V, ctx)
       end)
     end)
   end
-  if heard then sound.play(heard) end
+  if heard then sound.play(heard, last and 0.8) end
 
   local colour = step and (step.kind == "ban" and DANGER or C.white)
   local card = pick and shapes[pick]
@@ -353,7 +344,7 @@ function choosing.draw(V, ctx)
     local lit = since("lit" .. i, on, first(WHITE))
     local said, was = since("says" .. i, word, first(0.4))
     V.part("seat" .. i, ("%s %s"):format(word, on), function(root)
-      row(V, wait(root, landed), s, i, who, on, lit, not landed and came or nil, word, said, was)
+      row(V, moves.wait(root, landed), s, i, who, on, lit, not landed and came or nil, word, said, was)
     end)
   end
 
@@ -365,7 +356,7 @@ function choosing.draw(V, ctx)
     moves.say(V, lower, { was = below and { below, C.dim } })(root, at(790, 926), 28, under, C.dim, 3, nil, V.width - 1230)
   end)
   V.part("clock", tostring(s.phase), function(root)
-    root = wait(root, landed)
+    root = moves.wait(root, landed)
     shown, clock = nil, nil
     if s.phase ~= "choosing" then return end
     if motion.still() then
