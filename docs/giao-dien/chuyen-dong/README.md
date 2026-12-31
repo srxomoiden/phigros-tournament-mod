@@ -2,7 +2,7 @@
 
 Đây là bản vẽ thử, **chưa phải ảnh chụp từ mod**. Tên bài, người chơi, ảnh bìa và số liệu đều là mẫu.
 
-## Bản cho alpha.4 (31/12/2026)
+## Bản cho alpha.4 (31/12/2026, đã duyệt với bộ âm thanh A)
 
 Giữ nguyên màu, bố cục và chữ của alpha.3, chỉ thêm chuyển động cho phòng chờ, đoạn mở màn, màn ban/pick và màn kết quả.
 

@@ -93,8 +93,9 @@ reviewed and asks to let it reach its server: agree to both.
   - [ ] Thử trên điện thoại thật
 - [ ] Bản alpha.4, bản cuối trước khi bàn giao: giữ thiết kế alpha.3, thêm chuyển động và âm thanh
   - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md) cho phòng chờ, đoạn mở màn, ban/pick và màn kết quả
-  - [ ] Duyệt bản xem trước, chọn một trong hai bộ âm thanh
-  - [ ] Viết và duyệt tài liệu thiết kế
+  - [x] Duyệt bản xem trước với bộ âm thanh A
+  - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-31-chuyen-dong-alpha4-design.md) và [kế hoạch lập trình](docs/superpowers/plans/2026-12-31-chuyen-dong-alpha4.md)
+  - [ ] Duyệt thiết kế và kế hoạch
   - [ ] Lập trình và kiểm thử, có cài đặt giảm chuyển động
   - [ ] Bỏ hai bài của chương 8 khỏi lượt rút
   - [ ] Nền động cho màn ban/pick, chờ video mẫu
