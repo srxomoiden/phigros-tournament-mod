@@ -15,10 +15,11 @@ chúng chuyển động và có tiếng, để trận đấu có cảm giác nh�
 
 - Chuyển động cho phòng chờ, đoạn mở màn có tung đồng xu, màn chọn–cấm và màn kết quả
 - 9 tiếng của bộ A
+- Nền phát sáng cho màn chọn–cấm, theo video mẫu ngày 31/12/2026
 - Nút **Reduce motion** trong cài đặt
 - Không bốc microwav và Cereris nữa (lỗi chương 8)
 
-**Không có:** đổi màu hay bố cục, chuyển động ở các màn khác, nền động (chờ video mẫu của bạn), PV boss (để molly).
+**Không có:** đổi màu hay bố cục của khung và chữ, chuyển động ở các màn khác, nền động ở các màn khác, PV boss (để molly).
 
 **Coi là hỏng dù vẫn chạy:** chuyển động làm khó bấm hoặc khó đọc; làm mất lượt; một hiệu ứng lỗi làm hỏng màn hình; máy giật.
 
@@ -32,7 +33,7 @@ chúng chuyển động và có tiếng, để trận đấu có cảm giác nh�
 
 Từ cách đã chọn có ba điều chắc chắn:
 
-1. Mọi chuyển động đều kết thúc đúng bố cục alpha.3.
+1. Mọi chuyển động đều kết thúc đúng bố cục alpha.3. Màn chọn–cấm có thêm nền và tấm đen sau chữ (mục 4).
 2. Nút nhận bấm ngay ở vị trí cuối, không chờ hiệu ứng.
 3. Hiệu ứng nào lỗi thì nhảy thẳng tới kết quả cuối, ghi nhật ký, trận vẫn tiếp tục.
 
@@ -75,9 +76,36 @@ Khác bản xem trước ở hai chỗ nhỏ, vì điện thoại phải tạo m
 
 ### Reduce motion
 
-Trong mục **1v1** của cài đặt, mặc định tắt. Bật lên thì các màn y hệt alpha.3, chỉ còn tiếng. **[tự chọn]**
+Trong mục **1v1** của cài đặt, mặc định tắt. Bật lên thì các màn y hệt alpha.3, chỉ còn tiếng. Riêng màn chọn–cấm giữ nền ở
+dạng ảnh tĩnh, không có sóng sáng. **[tự chọn]**
 
-## 4. Âm thanh
+## 4. Nền phát sáng của màn chọn–cấm
+
+![Nền phát sáng](../../giao-dien/chuyen-dong/alpha4-3-chon.jpg)
+
+**Bản gốc của game.** Trong danh sách lớp của game mà Phigros++ cho mod đụng tới có `TriGridControl` (lưới tam giác), nhiều khả năng là nền
+trong video. Nhưng mod chưa dựa vào nó được:
+
+- Mình không thấy cách nào để mod tự nạp nó. Chỉ dùng được khi game đã có sẵn nó trong bộ nhớ, mà màn chọn–cấm thường mở ở màn chọn chương
+- Mình không có tệp của game để kiểm tra thêm, và hình của game có bản quyền nên không chép vào repo công khai
+
+molly hiểu mã của game hơn, nên có thể đổi sang bản gốc sau.
+
+**Nên mình vẽ lại**, theo số đo từ video ([`nen.js`](../../giao-dien/chuyen-dong/nen.js)), không lấy hình nào của game:
+
+- Lưới tam giác méo như qua thấu kính. Nét trắng mảnh, quầng tím xanh, giao điểm sáng nhất
+- Sóng sáng đi từ dưới lên, cứ 4,77 giây một đợt, mỗi điểm sáng lên rồi tắt trong 2,8 giây
+- Lúc không có sóng chỉ còn nền mờ xám tím và lưới rất nhạt
+
+**Trên điện thoại** đó là một clip không tiếng 1600×720, 30 hình/giây, khoảng 1 MB, lặp lại đúng lúc không có sóng. Phigros++ có sẵn hàm phát clip
+và dùng chính hàm đó trong danh sách mod. Trong lúc clip chưa sẵn sàng, hoặc máy không phát được, thì hiện ảnh tĩnh của lưới.
+
+**Chữ vẫn phải đọc được** khi sóng đi qua, nên như trong game: **[tự chọn]**
+
+- Tên màn, các lượt, hai người chơi, câu nhắc và đồng hồ nằm trên tấm đen mờ 62%, chữ phụ đậm hơn một chút
+- Lúc tung đồng xu nền tối đi 60%, rồi sáng lên khi các bài mở ra
+
+## 5. Âm thanh
 
 | Tiếng | Khi nào |
 |---|---|
@@ -94,19 +122,20 @@ Trong mục **1v1** của cài đặt, mặc định tắt. Bật lên thì các
 - Tiếng tim của alpha.3 giữ nguyên. Nguồn của nó chưa ghi được; nếu muốn chắc về bản quyền trước khi giao cho molly thì có sẵn
   [một bản CC0](https://opengameart.org/content/heartbeat-single-sound) để thay.
 
-## 5. Lỗi chương 8
+## 6. Lỗi chương 8
 
 Cốt truyện chương 8 có thể đổi microwav thành Crave Wave và Cereris thành The Chariot ~REVIIVAL~ lúc vào bài, làm trận kẹt ở màn
 Ready. Mod bỏ hai bài này khỏi danh sách gửi lên server, nên không còn bốc trúng. Chỉ cần một trong hai người dùng alpha.4 là đủ, vì
 server chỉ bốc bài cả hai cùng có.
 
-## 6. Kiểm thử
+## 7. Kiểm thử
 
 - **Tự động:** mỗi màn sau khi chuyển động xong phải trùng từng mảnh với alpha.3, ở hai cỡ màn hình; bấm được ngay từ khung hình đầu;
   mọi tình huống ở mục 3; Reduce motion; hiệu ứng bị làm hỏng cố ý; không tạo mảnh khi đứng yên.
 - **Bằng hình:** quay video từ **mã thật của mod**, không phải từ bản vẽ, và gửi bạn xem trước khi phát hành.
-- **Trên điện thoại:** một trận với máy, để xem độ mượt và nghe tiếng. Hai điều này máy tính không thử được.
+- **Trên điện thoại:** một trận với máy, để xem độ mượt, xem clip nền có phát không và nghe tiếng. Ba điều này máy tính không
+  thử được.
 
-## 7. Phát hành
+## 8. Phát hành
 
 `v0.1.0-alpha.4`. Server không đổi, nên đấu được với người còn dùng alpha.3. Mở PR, gộp và phát hành: hỏi bạn từng bước như trước.

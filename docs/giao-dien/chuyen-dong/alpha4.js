@@ -10,6 +10,11 @@ const SONGS = [["Glass Meridian", "Ayane Holt", "IN 15.8", "glass"], ["Paper Lan
   ["Tidal Archive", "Nocturne Lab", "IN 16.1", "tide"], ["Violet Engine", "KORA-9", "AT 16.9", "violet"]];
 const NAMES = { me: ["Lumi", "#2418", "RKS 15.87"], them: ["Kaito_Mochi", "#0814", "RKS 15.92"] };
 
+// over the lights of nen.js, what's read lies on black plates as in the game's own song list, and what's faint is less so
+const PLATE = 0.62, FAINT = 0.75;
+const plate = (x, top, w, h, k = 1, a = PLATE) => B(x, top, w * k, h, BLACK, a);
+function behind(t) { c.drawImage(grid(Math.max(0, t - FLY + 0.2)), 0, 0, W, H); const dim = 0.6 * (1 - both(seg(t, FLY, FLY + 0.6))); if (dim) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, W, H); } }
+
 // the moves ----------------------------------------------------------------------------------------------------------
 const widthOf = (s, size) => { c.font = `${size}px Game, "Noto Sans", "DejaVu Sans"`; return c.measureText(s).width; };
 const line = (x, y, w, size, fn) => { c.save(); c.beginPath(); c.rect(x - 20, y - size * 0.68, w + 40, size * 1.36); c.clip(); fn(); c.restore(); };
@@ -61,7 +66,7 @@ function go(t, label, { from, lit = from, pressed = 99, colour = GREEN, ink = DA
   const x = W - 400, top = 936, w = 320, h = 76, k = out5(seg(t, from, from + 0.42)), on = out5(seg(t, lit, lit + 0.36)), off = out5(seg(t, gone, gone + 0.3));
   if (k <= 0 || off >= 1) return;
   at(x + w / 2 - 10, H - top - h / 2, 1 - sunk(t, pressed), () => opened(x - 14, top - 14, w + 28, h + 28, k * (1 - off), () => {
-    B(x, top, w, h, WHITE, 0.08); B(x, top, w * on, h, colour); if (on > 0 && on < 1) B(x + w * on - 10, top, 10, h, WHITE, 0.9);
+    plate(x, top, w, h); B(x, top, w, h, WHITE, 0.08); B(x, top, w * on, h, colour); if (on > 0 && on < 1) B(x + w * on - 10, top, 10, h, WHITE, 0.9);
     if (on >= 1 && t < pressed) { const b = 0.5 - 0.5 * Math.cos((t - lit) * 4); c.save(); shape(x - 8 + 1, H - top - h - 6, w + 14, h + 12); c.strokeStyle = rgb(colour, 0.15 + 0.6 * b); c.lineWidth = 3; c.stroke(); c.restore(); light(x, top, w, h, ((t - lit - 0.3) % 2.4) / 0.8, 0.55, 60); }
     if (t > pressed) { c.globalAlpha *= 1; B(x, top, w, h, WHITE, 0.8 * (1 - seg(t, pressed, pressed + 0.25))); }
     T(label, x + w / 2 - 10, top + 38, 34, on > 0.5 ? ink : WHITE, on > 0.5 ? 1 : 0.5, 1);
@@ -122,9 +127,9 @@ function room(t) {
 function row(t, who, letter, x, y, k, lit, name) { // a player's row as the board has it, k times as big
   const w = 621 * k, h = 72 * k, words = (ink, gold) => {
     if (letter > 0) line(x + 21 * k, y + h / 2, 30 * k, 32 * k, () => T(who === "me" ? "A" : "B", x + 21 * k, y + h / 2 + (1 - letter) * 40 * k, 32 * k, gold, letter));
-    face(who, x + 63 * k, y + h / 2, 52 * k, name); const wide = T(NAMES[who][0], x + 131 * k, y + h / 2, 34 * k, ink, name); T(NAMES[who][1], x + 138 * k + wide, y + h / 2, 24 * k, ink, 0.5 * name);
+    face(who, x + 63 * k, y + h / 2, 52 * k, name); const wide = T(NAMES[who][0], x + 131 * k, y + h / 2, 34 * k, ink, name); T(NAMES[who][1], x + 138 * k + wide, y + h / 2, 24 * k, ink, FAINT * name);
   };
-  B(x, y, w, h, WHITE, 0.08); words(WHITE, GOLD); if (lit > 0) within(x, y, w * lit, h, () => { B(x, y, w * lit, h, WHITE); words(BLACK, [150, 105, 0]); }); // black where the white plate is
+  plate(x, y, w, h); B(x, y, w, h, WHITE, 0.08); words(WHITE, GOLD); if (lit > 0) within(x, y, w * lit, h, () => { B(x, y, w * lit, h, WHITE); words(BLACK, [150, 105, 0]); }); // black where the white plate is
 }
 function sweep(t, from) { // three slanted bars crossing the screen, what's behind changes under them
   [[0, 0.16], [0.07, 1], [0.15, 0.3]].forEach(([late, a], i) => { const k = both(seg(t, from + late, from + late + 0.62)); if (k <= 0 || k >= 1) return; const wide = [420, 1500, 300][i]; B(lerp(-wide - 100, W + lean(H) + 100, k), 0, wide, H, WHITE, a); });
@@ -148,15 +153,15 @@ function way(t) {
 // the picks and bans ----------------------------------------------------------------------------------------------------
 function board(t) {
   const n = TURN.findIndex((u) => t < u.done + 0.12), turn = TURN[n], cur = n < 0 ? 4 : n, from = n < 0 ? SET - 0.35 : begins(n);
+  const k0 = out5(seg(t, BOARD, BOARD + 0.4)); plate(-60, 10, 238, 104, k0, 0.8); plate(208, 10, 430, 104, k0); if (t < FLY + 0.45) alpha(k0, () => icon("arrow-left", 37 - 30 * (1 - k0), H - 94, 56)); B(188 + lean(104) * (1 - k0) * 0, 10, 10, 104 * k0, WHITE, 0.2);
   if (t >= FLY + 0.45) { icon("arrow-left", 37, H - 94, 56); T("Pick and ban", 222, 66, 56); }
-  const k0 = out5(seg(t, BOARD, BOARD + 0.4)); if (t < FLY + 0.45) alpha(k0, () => icon("arrow-left", 37 - 30 * (1 - k0), H - 94, 56)); B(188 + lean(104) * (1 - k0) * 0, 10, 10, 104 * k0, WHITE, 0.2);
   // the time left: it fills, runs down, turns red and beats over its last 5 seconds. the third turn is sped up here
   let left = 30; if (turn) { const u = t - from; left = n === 2 ? 30 - 25 * both(seg(u, 0.5, 1.1)) - Math.max(0, u - 1.1) : 30 - Math.max(0, u); }
   const late = turn && left <= 5, beat = late ? Math.ceil(left) - left : 1, fill = n === 0 ? out(seg(t, BOARD, START)) : n > 0 ? lerp(TURN[n - 1].left ?? 0.9, 1, out(seg(t, from, from + 0.3))) : 1;
-  B(0, 0, W + 10, 12, WHITE, 0.12 * k0); if (fill > 0) { const w = W * (n < 0 ? 1 : Math.min(fill, left / 30)); c.fillStyle = rgb(late ? SOFT : WHITE, 0.62); c.fillRect(0, 0, w, 12); if (late) { c.fillStyle = rgb(SOFT, 0.55 * (1 - out(beat))); c.fillRect(0, 0, w, 12 + 10 * (1 - out(beat))); } }
+  B(0, 0, W + 10, 12, BLACK, 0.6 * k0); if (fill > 0) { const w = W * (n < 0 ? 1 : Math.min(fill, left / 30)); c.fillStyle = rgb(late ? SOFT : WHITE, 0.62); c.fillRect(0, 0, w, 12); if (late) { c.fillStyle = rgb(SOFT, 0.55 * (1 - out(beat))); c.fillRect(0, 0, w, 12 + 10 * (1 - out(beat))); } }
   // the turns. their white plate moves from one to the next
   const words = [["me", "Pick"], ["them", "Pick"], ["them", "Ban"], ["me", "Ban"], [null, "Decider"]], step = (W - 721 + 6) / 5, wide = step - 6;
-  words.forEach((_, i) => open(657 + i * step, 34, wide, 64, WHITE, 0.08, t, BOARD + i * 0.05));
+  words.forEach((_, i) => open(657 + i * step, 34, wide, 64, BLACK, PLATE, t, BOARD + i * 0.05));
   const moved = both(seg(t, from, from + 0.36)), px = 657 + step * (cur === 0 ? 0 : lerp(cur - 1, cur, moved)), stretch = Math.sin(moved * 3.14) * 60;
   const labels = (lit) => words.forEach(([who, word], i) => {
     const k = out5(seg(t, BOARD + 0.15 + i * 0.05, BOARD + 0.5 + i * 0.05)), was = i < cur, a = lit ? 1 : was ? 0.9 : 0.6, mid = 657 + i * step + (wide - lean(64)) / 2; if (k <= 0) return;
@@ -172,7 +177,7 @@ function board(t) {
     const kick = done ? Math.sin(seg(since, 0, 0.3) * 3.14) : last ? Math.sin(seg(s2, 0, 0.3) * 3.14) : 0, shake = ban ? Math.sin(since * 62) * 11 * (1 - seg(since, 0.1, 0.42)) : 0, up = 12 * (done ? 1 - out(seg(since, 0, 0.3)) : chosen) * (u?.chosen ? 1 : 0), x = x0 + shake, y = top0 - up;
     at(x + cw / 2 - lean(h) / 2, H - y - h / 2, 1 + (ban ? -0.02 : 0.03) * kick, () => {
       const edge = pick ? [WHITE, 0.75] : last ? [GOLD, 1] : [WHITE, 0.1]; opened(x, y, cw, h, k, () => {
-        B(x, y, cw, h, WHITE, 0.1);
+        B(x, y, cw, h, BLACK, 0.7); B(x, y, cw, h, WHITE, 0.1);
         cover(art, x + 5, H - y - 7 - (h - 14), cw - 14, h - 14, { zoom: 1.1 + 0.25 * (1 - out(seg(t, from1, from1 + 1.1))) + 0.05 * kick, dx: Math.sin(t * 0.35 + i * 1.7) * 14 });
         within(x + 5, y + 7, cw - 14, h - 14, () => { for (let j = 1; j <= 10; j++) { c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(x - 200, y + h - 7 - 34 * j, cw + 260, 34 * j); } if (ban) { const d = out(seg(since, 0.18, 0.5)); c.fillStyle = `rgba(0,0,0,${0.6 * d})`; c.fillRect(x - 200, y, cw + 260, h); } });
         const dim = ban ? lerp(1, 0.45, seg(since, 0.18, 0.5)) : 1, yy = (v) => y + v - top0, l = (v) => lean(v - top0);
@@ -193,14 +198,15 @@ function board(t) {
   after.forEach((fn) => fn());
   // the players, whose turn it is lit
   if (t >= FLY + 0.45) [["me", 850], ["them", 932]].forEach(([who, y]) => {
-    row(t, who, 1, 115, y, 1, 0, 1); const said = [[START - 0.1, "Waiting", WHITE, 0.5]]; let on = 0;
-    TURN.forEach((u, i) => { const b = begins(i); if (t >= b && i === n) on = u.by === who ? out5(seg(t, b, b + 0.36)) : 0; else if (t >= b && i === n - 1) { } said.push([b, u.by === who ? (u.kind === "Ban" ? "Banning" : "Picking") : "Waiting", WHITE, u.by === who ? 1 : 0.5]); });
+    row(t, who, 1, 115, y, 1, 0, 1); const said = [[START - 0.1, "Waiting", WHITE, FAINT]]; let on = 0;
+    TURN.forEach((u, i) => { const b = begins(i); if (t >= b && i === n) on = u.by === who ? out5(seg(t, b, b + 0.36)) : 0; else if (t >= b && i === n - 1) { } said.push([b, u.by === who ? (u.kind === "Ban" ? "Banning" : "Picking") : "Waiting", WHITE, u.by === who ? 1 : FAINT]); });
     if (on) B(115, y, 621 * on, 72, WHITE, 0.1); if (on > 0 && on < 1) B(115 + 621 * on - 10, y, 10, 72, WHITE, 0.8 * (1 - on)); said.push([SET - 0.35, ""]);
     const clean = said.filter((s, i) => i === 0 || s[1] !== said[i - 1][1]); roll(clean, 692, y + 36, 28, t, 2);
     if (on >= 1) { const w = widthOf("Banning", 28); for (let j = 0; j < 3; j++) B(692 - w + j * 18, y + 57, 12, 4, WHITE, 0.25 + 0.75 * Math.max(0, Math.sin(t * 6 - j * 0.9))); }
   });
   const says = [[START, "Pick one chart", "You won the coin flip. Your pick can't be banned."], [begins(1), "Kaito_Mochi is picking", "Their pick can't be banned."], [begins(2), "Kaito_Mochi is banning", "Picked charts are safe."], [begins(3), "Ban one chart", "Picked charts are safe. At 0 one is banned at random."], [SET - 0.35, "The songs are set", "Picks are played in order, the decider last."]];
-  const m = says.findLastIndex((s) => t >= s[0]); if (m >= 0) { const [b, a1, a2] = says[m]; if (m > 0 && t < b + 0.3) { const g = out(seg(t, b, b + 0.2)); alpha(1 - g, () => shift(0, 34 * g, () => { T(says[m - 1][1], 790, 874, 44); T(says[m - 1][2], 790, 926, 28, WHITE, 0.5); })); } letters(a1, 790, 874, 44, t, b + 0.06, { step: 0.014 }); roll([[b + 0.18, a2, WHITE, 0.5]], 790, 926, 28, t); }
+  plate(780, 832, 1080, 128, out5(seg(t, START - 0.15, START + 0.3))); if (turn) { const kc = out5(seg(t, START - 0.1, START + 0.3)); plate(2037, 792, 320, 118, kc); }
+  const m = says.findLastIndex((s) => t >= s[0]); if (m >= 0) { const [b, a1, a2] = says[m]; if (m > 0 && t < b + 0.3) { const g = out(seg(t, b, b + 0.2)); alpha(1 - g, () => shift(0, 34 * g, () => { T(says[m - 1][1], 790, 874, 44); T(says[m - 1][2], 790, 926, 28, WHITE, FAINT); })); } letters(a1, 790, 874, 44, t, b + 0.06, { step: 0.014 }); roll([[b + 0.18, a2, WHITE, FAINT]], 790, 926, 28, t); }
   if (turn && t > START) { const num = Math.ceil(left - 1e-6), u2 = num - left, k = n === 2 && left > 5 ? 1 : out5(clamp(u2 / 0.22)), ink = late ? SOFT : WHITE; at(W - 250, H - 846, 1 + (late ? 0.32 * (1 - out(beat)) : 0), () => line(W - 330, 846, 160, 84, () => { if (k < 1 && num < 30) T(String(num + 1), W - 250, 846 - 90 * k, 84, ink, 1 - k, 1); T(String(num), W - 250, 846 + 90 * (1 - k), 84, ink, k, 1); })); if (late) { const q = seg(beat, 0, 0.7); c.save(); c.strokeStyle = rgb(SOFT, 0.6 * (1 - q)); c.lineWidth = 4; shape(W - 250 - 60 - 40 * q, H - 846 - 55 - 18 * q, 150 + 80 * q, 110 + 36 * q); c.stroke(); c.restore(); } }
   TURN.forEach((u, i) => { if (u.by === "me" && t >= begins(i) && t < u.done + 0.6) go(t, u.kind, { from: begins(i) + 0.1, lit: u.chosen, pressed: u.done - 0.06, colour: u.kind === "Ban" ? DANGER : GREEN, ink: u.kind === "Ban" ? WHITE : DARK, gone: u.done + 0.2 }); });
   go(t, "Continue", { from: SET + 0.35 });
@@ -280,7 +286,7 @@ const counting = (from, ...songs) => songs.flatMap((n) => Array.from({ length: n
 const HEARD = [[THEIRS, "ready"], [MINE, "ready"], [SWEEP - 0.05, "sweep"], ...FLIPS.slice(0, -1).map((f) => [f, "tick"]), [LAND, "ready"], [TURN[0].done, "pick"], [TURN[1].done, "pick"], ...[5, 4, 3].map((s) => [begins(2) + 1.1 + (5 - s), "last"]), [TURN[2].done, "ban"], [TURN[3].done, "ban"], [SET, "pick", 0.8],
   [AFTER - 0.05, "sweep"], ...counting(AFTER, 0, 1, 2), [AFTER + TOLD - 1.45, "rise"], [AFTER + TOLD, "win"], [LOSS - CUT + TOLD, "lose"]];
 function film(t) {
-  black(); const cover1 = SWEEP + 0.36;
+  const cover1 = SWEEP + 0.36; if (t >= cover1 && t < AFTER + 0.36) behind(t); else black();
   if (t < cover1) room(t); else if (t < FLY + 0.45) { if (t >= BOARD) board(t); way(t); } else if (t < AFTER) board(t); else if (t < LOSS) { if (t < AFTER + 0.36) board(t); else ending(t - AFTER, "me"); } else ending(t - LOSS + CUT, "them", true);
   sweep(t, SWEEP); sweep(t, AFTER); finger(t); if (t > LOSS - 0.2) { const k = seg(t, LOSS - 0.2, LOSS + 0.2); if (k < 1) { c.fillStyle = `rgba(0,0,0,${1 - Math.abs(k * 2 - 1)})`; c.fillRect(0, 0, W, H); } }
   c.fillStyle = "#10141c"; c.fillRect(0, H, W, CAP); c.fillStyle = rgb(GOLD); c.fillRect(0, H, 10, CAP);

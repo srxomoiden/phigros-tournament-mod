@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Phòng chờ, mở màn, chọn–cấm và kết quả chuyển động và có tiếng như bản xem trước đã duyệt, rồi dừng đúng bố cục alpha.3.
+**Goal:** Phòng chờ, mở màn, chọn–cấm và kết quả chuyển động và có tiếng như bản xem trước đã duyệt, rồi dừng đúng bố cục alpha.3. Màn chọn–cấm có nền phát sáng.
 
 **Architecture:** Các màn vẫn vẽ đúng như alpha.3. `mod/motion.lua` giữ đồng hồ và danh sách chuyển động, không biết gì về màn hình. `mod/moves.lua` là bộ động tác dùng chung (mở khung, trồi chữ, vệt sáng, tia). `mod/sound.lua` giữ tiếng. Hai đoạn dài (mở màn, cộng điểm) là file riêng, vẽ bản sao trên cùng rồi tự gỡ.
 
@@ -15,10 +15,10 @@
 - Chỉ dùng tên có trong `test/allowed.json` (commit `35f945b`). Hàm giao cho game phải bọc bằng `log.guard`.
 - Chữ trong mod bằng tiếng Anh. Chữ mới: "Total accuracy", "Who picks first?", "%s picks first", "%s wins", "Draw", "Reduce motion".
 - Thời lượng, độ trễ, đường cong, màu lấy từ `docs/giao-dien/chuyen-dong/alpha4.js`. Tổng: mở màn 3,17 giây, cộng điểm 5,5 giây.
-- Mọi chuyển động kết thúc đúng bố cục `v0.1.0-alpha.3`. Reduce motion bật thì giống alpha.3 ngay từ khung hình đầu.
+- Mọi chuyển động kết thúc đúng bố cục `v0.1.0-alpha.3`. Reduce motion bật thì giống alpha.3 ngay từ khung hình đầu. Màn chọn–cấm chỉ khác ở nền, các tấm đen và độ đậm của chữ phụ (Task 8).
 - Nút nhận tap từ khung hình đầu, ở vị trí cuối.
 - Giao thức `1`, `server/` không đổi.
-- `mod/sounds/` chỉ thêm 9 tệp `.ogg` của bộ A, tổng dưới 300 KB, nguồn ghi trong repo.
+- `mod/sounds/` chỉ thêm 9 tệp `.ogg` của bộ A, tổng dưới 300 KB, nguồn ghi trong repo. `mod/lights.mp4` dưới 1,5 MB và `mod/lights.jpg` tạo từ `nen.js`, không có hình của game.
 - Mảnh chỉ để trang trí lúc chờ (viền thở, vệt quét của nút) tên `phigros-1v1-idle`, để test bỏ qua.
 - Chỉ đẩy lên `claude/happy-wozniak-2x7dsv`. PR, gộp, phát hành: hỏi trước.
 
@@ -28,7 +28,7 @@
 2. Trạng thái mới tới lúc mở màn hoặc cộng điểm đang chạy: đối thủ chọn, rời trận, Rematch, mất mạng (Task 6, 7).
 3. Một hiệu ứng ném lỗi trên máy thật (thiếu lớp, thiếu hàm): màn vẫn đủ và bấm được (Task 1, 4).
 4. Tên dài 24 ký tự, chữ Nhật, emoji, bài tên dài ở máy hẹp và máy rộng: không vỡ chữ, không lệch chỗ (Task 4, 7).
-5. Ẩn app giữa chừng rồi quay lại, hoặc đổi cảnh: không kẹt lớp phủ nào trên màn (Task 1, 6).
+5. Ẩn app giữa chừng rồi quay lại, hoặc đổi cảnh: không kẹt lớp phủ nào trên màn, clip nền không còn chạy ngoài màn chọn–cấm (Task 1, 6, 8).
 
 ## Cấu trúc file
 
@@ -39,6 +39,8 @@ mod/sound.lua             mới   9 tiếng
 mod/sounds/*.ogg          mới   tick sweep ready pick ban last rise win lose
 mod/screens/way.lua       mới   mở màn: quét, tên màn, đồng xu, bay về chỗ
 mod/screens/ending.lua    mới   cộng điểm, lộ người thắng, bay về
+mod/screens/lights.lua    mới   nền phát sáng và tấm đen sau chữ
+mod/lights.mp4, .jpg      mới   clip và ảnh tĩnh của nền
 mod/screens/init.lua      sửa   biết màn vừa mở, giữ màn cũ lúc quét, chạy way và ending
 mod/screens/waiting.lua, choosing.lua, result.lua, parts.lua   sửa
 mod/pool.lua, init.lua, config.lua   sửa   hai bài chương 8, cài đặt, version
@@ -134,7 +136,7 @@ ctx.fresh                           -- màn này vừa mở ở lần vẽ này
 
 - [ ] **Step 1: Viết test của `moves`:** sau khi xong, vị trí, cỡ, màu của mảnh bằng lúc chưa chạy; `open` tắt khung cắt khi xong; `letters` với `Lumi`, `WWWWWWWWWWWWWWWWWWWWWWWW`, `長い曲`, `Trần`, `a🎵b`: khi xong chỉ còn một mảnh chữ, vị trí chữ cái cuối lệch dưới 1 đơn vị so với chữ thật, chuỗi có emoji không bị tách; bỏ lần lượt `Mask`, `RectMask2D`, `CanvasGroup` (`gone`): mảnh vẫn hiện đủ.
 - [ ] **Step 2: Viết test của phòng chờ** trong `test/moves.test.mjs`, qua `stage()`:
-  - `same(name, width)` cho `waiting, alone, few, fewGuest, away` ở 1920 và 2400, tên thường và tên dài: sau 4 giây, tập mảnh nhìn thấy (bỏ `idle`) trùng với cùng cảnh khi bật Reduce motion
+  - `same(name, width)` cho `waiting, alone, few, fewGuest, away` ở 1920 và 2400, tên thường và tên dài: sau 4 giây, tập mảnh nhìn thấy (bỏ `idle` và nền) trùng với cùng cảnh khi bật Reduce motion
   - khung hình đầu: bấm giữa vị trí cuối của **Ready**, **Invite**, mũi tên quay lại đều nhận
   - đối thủ Ready: chỉ khung của họ có chuyển động, khung mình giữ nguyên mảnh; phát `ready` một lần
   - đứng yên 3 giây: `g.made` không đổi
@@ -202,7 +204,34 @@ ctx.fresh                           -- màn này vừa mở ở lần vẽ này
 - [ ] **Step 3: Viết mã** theo `ending()` của bản vẽ. Bài 1 tới n − 1 cộng trong khoảng 1,05–2,3 giây, bài cuối ở 2,55 giây.
 - [ ] **Step 4: Chạy cả bộ.** Expected: PASS. **Commit** `tell who won`.
 
-### Task 8: Video từ mã thật, tài liệu, rà soát
+### Task 8: Nền phát sáng
+
+**Files:** Create `mod/screens/lights.lua`, `mod/lights.mp4`, `mod/lights.jpg`. Modify `mod/screens/{choosing,way,parts}.lua`, `test/{game.lua,game.mjs,render.mjs,pack.sh}`. Test `test/moves.test.mjs`.
+
+**Interfaces — Consumes:** Task 1, 5, 6. **Produces:**
+
+```lua
+lights.draw(V)              -- phần "lights", vẽ đầu tiên của màn: ảnh tĩnh, rồi clip khi đã sẵn sàng
+lights.dim(from, last)      -- lớp tối 60% lúc mở màn, tan đi từ giây `from` trong `last` giây
+lights.plate(root, box, a)  -- tấm đen nghiêng sau chữ, a mặc định 0,62
+```
+
+Game giả thêm `ui.video(parent, name, pos, size, path, poster, pivot)`: tệp phải có trong mod, `clip = "ready" | "never" | "bad"` khi `boot`.
+
+- [ ] **Step 1: Tạo tệp** bằng `film.mjs lights mod/lights.mp4 mod/lights.jpg`; `pack.sh` nhận đúng hai tệp này.
+- [ ] **Step 2: Viết test:**
+  - màn chọn–cấm có ảnh tĩnh ngay khung hình đầu, nằm dưới mọi mảnh khác, phủ kín ở 1920 và 2400, không nhận tap; bấm bài và nút vẫn nhận
+  - `clip: "ready"`: clip hiện khi sẵn sàng; đổi lượt, chọn, cấm không tạo lại clip
+  - `clip: "never"` và `"bad"`: vẫn còn ảnh tĩnh, nhật ký tối đa một dòng, chọn và cấm được
+  - Reduce motion: chỉ có ảnh tĩnh, `ui.video` không được gọi
+  - rời màn, vào bài, đổi cảnh: không còn clip nào; phòng chờ và kết quả không có clip
+  - mở màn: lớp tối còn khi tung đồng xu, hết khi bảng mở xong hoặc khi bỏ qua
+  - mọi chữ ngoài các bài nằm trọn trên một tấm đen, ở hai cỡ, tên 24 ký tự
+- [ ] **Step 3: Chạy.** Expected: FAIL, "the mod has no screens/lights.lua".
+- [ ] **Step 4: Viết mã** theo `behind()` và `plate()` của bản vẽ. Clip và ảnh cỡ 2400×1080, giữa màn hình.
+- [ ] **Step 5: Chạy cả bộ.** Expected: PASS. **Commit** `light the picks and bans from behind`.
+
+### Task 9: Video từ mã thật, tài liệu, rà soát
 
 **Files:** Create `test/film.mjs`. Modify `README.md`, `docs/{brief,thu-nghiem,quyet-dinh}.md`, `mod/config.lua`, `docs/superpowers/specs/2026-12-30-chuyen-dong-va-mau-design.md`.
 
