@@ -1,6 +1,8 @@
 # Thiết kế: chuyển động, màu, âm thanh và PV boss (bản alpha.4)
 
-Ngày 30/12/2026. Trạng thái: **bản nháp**, chờ video mẫu và kết quả dò PV từ alpha.3.
+Ngày 30/12/2026. Trạng thái: **bản nháp, phạm vi đã đổi ngày 31/12/2026**. Alpha.4 giữ nguyên màu và bố cục của alpha.3, chỉ thêm chuyển động
+cho phòng chờ và ban/pick, cùng âm thanh. Phần bảng màu, các màn khác và PV boss ở dưới không còn làm trong bản này.
+Bản thiết kế mới sẽ viết sau khi [bản xem trước](../../giao-dien/chuyen-dong/README.md) được duyệt.
 
 Mục đánh dấu **[tự chọn]** là chỗ yêu cầu chưa nói tới, người viết tự quyết và có thể đổi. Những điều nói về
 Phigros++ được đọc từ mã nguồn 1.13.1 tới 1.13.3, chưa thử trên máy thật.

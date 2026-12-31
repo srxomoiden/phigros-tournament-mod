@@ -91,14 +91,16 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Lập trình và kiểm thử
   - [x] Phát hành `v0.1.0-alpha.3`
   - [ ] Thử trên điện thoại thật
-- [ ] Bản alpha.4: chuyển động, màu, âm thanh và PV boss
-  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
-  - [x] Viết [bản nháp thiết kế](docs/superpowers/specs/2026-12-30-chuyen-dong-va-mau-design.md)
-  - [ ] Nền động theo nền của game, chờ video mẫu
-  - [ ] PV boss, chờ kết quả dò từ alpha.3 và cập nhật server
+- [ ] Bản alpha.4, bản cuối trước khi bàn giao: giữ thiết kế alpha.3, thêm chuyển động và âm thanh
+  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md) cho phòng chờ, đoạn mở màn và ban/pick, kèm âm thanh
+  - [ ] Duyệt bản xem trước
+  - [ ] Viết và duyệt tài liệu thiết kế
+  - [ ] Lập trình và kiểm thử, có cài đặt giảm chuyển động
+  - [ ] Bỏ hai bài của chương 8 khỏi lượt rút
+  - [ ] Nền động cho màn ban/pick, chờ video mẫu
 - [ ] Giải lớn
   - [x] Viết [brief](docs/brief.md) bằng tiếng Anh: luật 1v1, giải loại trực tiếp, ban tổ chức
-  - [ ] Duyệt brief
+  - [x] Duyệt brief
 
 ## Tài liệu
 
