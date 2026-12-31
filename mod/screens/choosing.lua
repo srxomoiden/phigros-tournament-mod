@@ -14,11 +14,13 @@ local TAGS = { pick = { C.white, parts.BLACK }, ban = { { 0.165, 0.165, 0.18, 1 
 local CARD, NEXT, OPEN = 0.05, 0.075, 0.55 -- when the first card opens, each after it, and how long one takes
 local WHITE = 0.3 -- when the white plate of the first turn opens
 local LAST = 0.75 -- how long after the last ban the decider is told
+local LANDING = 0.35 -- until what way.lua brings is there
 local HURRY = 5 -- seconds that are heard
 
 local choosing = {}
 local since = moves.diary()
 local began, settled = 0, 0 -- when the screen opened, when its last card is open
+local landed -- when what comes from way.lua is in its place, nothing when it opened without
 local chosen -- { moment =, card =, from = } the chart tapped
 local mark -- { card =, group = } what's drawn around it
 local shapes = {} -- of each card: { edge =, inner =, outer =, x =, y = its middle }
@@ -273,25 +275,35 @@ local function row(V, root, s, i, who, on, turned, came, word, said, was)
   end)
 end
 
+-- a group away from the screen until a second
+local function wait(root, till)
+  if not till or motion.time() >= till then return root end
+  local group = phigrospp.ui.group(root, "phigros-1v1-waits")
+  group.anchoredPosition = { -6000, 0 }
+  motion.at(group, till, function() group.anchoredPosition = { 0, 0 } end)
+  return group
+end
+
 function choosing.draw(V, ctx)
   local match = ctx.match
   local s = match.state
   local step, pick = mine(s), selected(s)
   local count, t = #s.cards, motion.time()
   if ctx.fresh then
-    began = ctx.opens or t
+    began, landed = ctx.opens or t, ctx.opens and ctx.opens + LANDING or nil
     settled = began + CARD + (count - 1) * NEXT + OPEN
     filled, mark, rung = { from = began, at = 0 }, nil, nil
   end
   local function first(seconds) return ctx.fresh and began + seconds or nil end
 
   V.part("timer", "", function(root)
+    root = wait(root, landed and began)
     phigrospp.ui.rect(root, "phigros-1v1-track", at(0, 6), { V.width, 12 }, { 1, 1, 1, 0.12 })
     bar = phigrospp.ui.rect(root, "phigros-1v1-left", at(0, 6), { V.width, 12 }, { 1, 1, 1, 0.62 })
     beat = phigrospp.ui.rect(root, "phigros-1v1-beat", at(0, 0), { V.width, 12 }, { 1, 1, 1, 0 }, { 0, 1 })
   end)
   local top = since("top", "", first(0))
-  V.part("top", "", function(root) parts.top(V, root, "Pick and ban", ctx.leave, nil, top) end)
+  V.part("top", "", function(root) parts.top(V, wait(root, landed), "Pick and ban", ctx.leave, nil, not landed and top or nil) end)
   parts.line(V, match)
 
   local turned, turn, new = since("turn", s.turn, first(WHITE))
@@ -304,7 +316,8 @@ function choosing.draw(V, ctx)
   for i, c in ipairs(s.cards) do
     local x, from = 218 + (i - 1) * (wide + gap), began + CARD + (i - 1) * NEXT
     -- what's made of a card is told once all are open, the decider after the last ban
-    local told, was = since("card" .. i, c.state, first(0))
+    if ctx.fresh then since("card" .. i, landed and "open" or c.state, t) end -- what was made under way.lua is told after it
+    local told, was = since("card" .. i, c.state)
     told = was and math.max(told + (c.state == "decider" and LAST or 0), settled) or nil
     local state = c.state
     if told and t < told and not motion.still() then
@@ -339,7 +352,9 @@ function choosing.draw(V, ctx)
     local came = since("row" .. i, "", first(0.1 + 0.08 * i))
     local lit = since("lit" .. i, on, first(WHITE))
     local said, was = since("says" .. i, word, first(0.4))
-    V.part("seat" .. i, ("%s %s"):format(word, on), function(root) row(V, root, s, i, who, on, lit, came, word, said, was) end)
+    V.part("seat" .. i, ("%s %s"):format(word, on), function(root)
+      row(V, wait(root, landed), s, i, who, on, lit, not landed and came or nil, word, said, was)
+    end)
   end
 
   local line, under = prompt(s)
@@ -350,6 +365,7 @@ function choosing.draw(V, ctx)
     moves.say(V, lower, { was = below and { below, C.dim } })(root, at(790, 926), 28, under, C.dim, 3, nil, V.width - 1230)
   end)
   V.part("clock", tostring(s.phase), function(root)
+    root = wait(root, landed)
     shown, clock = nil, nil
     if s.phase ~= "choosing" then return end
     if motion.still() then

@@ -234,6 +234,7 @@ end }
 local METHODS = {
   GetComponent = function(t, class)
     local raw = part(t, "GetComponent")
+    if class == "CanvasGroup" and raw.added.CanvasGroup then return raw.added.CanvasGroup end
     if class ~= "Canvas" or not raw.props.sortingOrder then error(("%s has no %s"):format(raw.name, tostring(class)), 2) end
     return face(raw, "component")
   end,
@@ -592,6 +593,18 @@ function kit.panel(canvas, name, closed, shade)
   local dark = kit.rect(root, name .. "-shade", { 0, 0 }, { host.width(), HEIGHT }, { 0, 0, 0, shade or 0.85 }, { 0, 0 })
   dark.raycastTarget = true
   local p = { transform = root }
+  local group = root.gameObject:AddComponent("CanvasGroup")
+  if options.slides then -- as engine.lua's slidePanel, which runs before the mods' own frames
+    local start = G.clock
+    raw.slide = function()
+      local f = kit.slide(start, 0.35)
+      if raw.shown == 1 then return end
+      raw.shown = f
+      group.alpha, root.anchoredPosition = f, { 160 * (1 - f), 0 }
+    end
+    raw.slide()
+  end
+  G.panels = { raw }
   function p.close()
     remove(raw)
     if closed then closed() end
@@ -1071,6 +1084,9 @@ function bridge.frame(o)
       local yes, text = kit.confirm(o)
       if o.done then o.done(yes, text) end
     end)
+  end
+  for _, raw in ipairs(G.panels or {}) do
+    if raw.alive and raw.slide then raw.slide() end
   end
   for i = 1, #G.timers do
     local t = G.timers[i]

@@ -1,6 +1,6 @@
 -- the mod's screens over the game's menus. which one shows follows the match, else the page the player opened
 local ask, config, log, match = require("ask"), require("config"), require("log"), require("match")
-local me, net, text = require("me"), require("net"), require("text")
+local me, moves, net, text = require("me"), require("moves"), require("net"), require("text")
 local create = require("screens.create")
 local ui = phigrospp.ui
 
@@ -24,6 +24,7 @@ local V = setmetatable({
 }, { __index = view })
 local DRAWN = { list = require("screens.list"), create = create, waiting = require("screens.waiting"), choosing = require("screens.choosing"),
   between = require("screens.between"), result = require("screens.result") }
+local way = require("screens.way")
 local ctx = { match = match } -- what the screens are drawn from, and what they do
 local page -- "list", "create" or nothing
 local stale, filled = true, nil -- whether something changed since it was drawn, when the song list filled in
@@ -106,13 +107,24 @@ end
 
 on("update", log.guard(function()
   local screen = current()
-  if not screen or not DRAWN[screen] or not placed() then return V.hide() end
-  local drawn = DRAWN[screen]
+  if not screen or not DRAWN[screen] or not placed() then
+    way.stop()
+    return V.hide()
+  end
+  local drawn, shown = DRAWN[screen], V.shown()
+  if screen ~= "choosing" then
+    way.stop()
+  elseif shown == "waiting" or shown == "result" then
+    if not way.on() then way.start(V, match.state) end
+    if way.holding() then return end -- the old screen stays until it's hidden
+  end
   if stale or V.shown() ~= screen then
     ctx.fresh = V.shown() ~= screen -- whether it just opened
     V.show(screen)
     stale = false
+    ctx.opens = way.opens()
     drawn.draw(V, ctx)
+    if ctx.fresh and way.on() then V.part("settled", "", moves.settle) end
   elseif drawn.frame then
     drawn.frame(V, ctx)
   end

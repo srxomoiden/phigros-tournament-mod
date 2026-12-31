@@ -381,7 +381,7 @@ describe("the picks and bans", () => {
     g.tell(board(1, {}));
     g.tell(board(2, { 1: pick(1) }));
     expect(heard(g)).toEqual([]);
-    g.tick(2);
+    g.tick(4);
     expect(heard(g)).toEqual(["pick"]);
   });
 
@@ -405,6 +405,142 @@ describe("the picks and bans", () => {
     g.tell(board(3, { 0: pick(1), 1: ban(2) }));
     g.tick(2);
     expect(g.texts()).toContain("Kaito_Mochi is banning");
+    g.forgive();
+  });
+});
+
+describe("the way into the picks and bans", () => {
+  const begin = (over = {}) => state("choosing", { left: 30_000, ...over });
+  const enter = async (options, first = begin()) => {
+    const g = await scene("waiting", options);
+    g.tick(3);
+    g.tell(first, 0.02);
+    return g;
+  };
+  const over = (g) => g.scan().filter((p) => p.name.startsWith("phigros-1v1-way"));
+  const count = (g, name) => g.heard.filter((s) => s.name === name).length;
+
+  test("holds the waiting room, flips the coin, then is the picks and bans as they always are", async () => {
+    const g = await enter();
+    expect(g.texts()).toContain("Lumi's match");
+    expect(g.texts()).not.toContain("Who picks first?");
+    g.tick(0.25);
+    expect(g.texts()).toContain("Lumi's match");
+    g.tick(0.15);
+    expect(g.texts()).not.toContain("Lumi's match");
+    g.tick(1);
+    expect(g.texts()).toContain("Pick and ban");
+    expect(g.texts()).toContain("Who picks first?");
+    expect(g.texts()).not.toContain("Lumi picks first");
+    g.tick(1.1);
+    expect(g.texts()).toContain("Lumi picks first");
+    expect(count(g, "sweep")).toBe(1);
+    expect(count(g, "tick")).toBe(11);
+    expect(over(g).length).toBeGreaterThan(0);
+    g.tick(0.75);
+    expect(over(g)).toEqual([]);
+    g.tick(3.3);
+    const h = keep(await made("waiting"));
+    h.tick(3);
+    h.tell(begin(), 0.02);
+    h.tick(6.55);
+    expect(sorted(seen(g))).toEqual(sorted(seen(h)));
+  });
+
+  test("lands on the one who picks first, whoever they are", async () => {
+    const g = await enter({}, begin({ first: 2 }));
+    g.tick(2.5);
+    expect(g.texts()).toContain("Kaito_Mochi picks first");
+    const rows = g.scan().filter((p) => p.name === "phigros-1v1-way-lit" && p.x > -1000);
+    expect(rows).toHaveLength(1);
+    const name = g.scan().filter((p) => p.text === "Kaito_Mochi").find((p) => p.x > 0);
+    expect(Math.abs(rows[0].y + rows[0].h / 2 - name.y - name.h / 2)).toBeLessThan(2);
+  });
+
+  test("is skipped by a tap anywhere, without all its ticks at once", async () => {
+    const g = await enter();
+    g.tick(0.9);
+    expect(g.touch(1200, 700)).toBe(true);
+    const before = count(g, "tick");
+    g.tick(0.6);
+    expect(over(g)).toEqual([]);
+    expect(count(g, "tick") - before).toBeLessThan(2);
+    g.tick(1.5);
+    expect(g.touch(330, 600)).toBe(true);
+    expect(g.said.filter((m) => m.t === "leave")).toEqual([]);
+  });
+
+  test("lets go of the taps as the cards open", async () => {
+    const g = await enter();
+    g.tick(2.95);
+    expect(g.touch(330, 600)).toBe(true);
+    g.tick(0.05);
+    expect(g.touch(1920 - 250, 106)).toBe(true);
+    expect(g.said.filter((m) => m.t === "choose")).toHaveLength(1);
+  });
+
+  test("tells what the other picked meanwhile once the cards are open", async () => {
+    const g = await enter({}, begin({ first: 2 }));
+    g.tick(2);
+    const cards = SCENES.choosing5.state.cards.slice(0, 5).map((c, i) => ({ ...c, state: i ? "open" : "pick", by: i ? undefined : 2 }));
+    g.tell(begin({ first: 2, turn: 2, cards }));
+    expect(count(g, "pick")).toBe(0);
+    g.tick(1.1);
+    expect(count(g, "pick")).toBe(0);
+    g.tick(1);
+    expect(count(g, "pick")).toBe(1);
+  });
+
+  test("is gone when the other leaves, and after a sleep", async () => {
+    const g = await enter();
+    g.tick(1.5);
+    g.tell(SCENES.left.state);
+    g.tick(0.5);
+    expect(over(g)).toEqual([]);
+    expect(g.texts()).not.toContain("Who picks first?");
+    const h = await enter();
+    h.tick(1.5);
+    h.tick(3);
+    expect(over(h)).toEqual([]);
+    expect(h.texts()).not.toContain("Who picks first?");
+  });
+
+  test("runs again for a rematch, not when the match is found again", async () => {
+    const g = await scene("won");
+    g.tick(8);
+    g.tell(begin({ attempt: 3 }), 0.02);
+    g.tick(1.4);
+    expect(g.texts()).toContain("Who picks first?");
+    const h = await scene("choosing5", { first: true });
+    h.tick(1.4);
+    expect(h.texts()).not.toContain("Who picks first?");
+    expect(over(h)).toEqual([]);
+  });
+
+  test("isn't there with less motion", async () => {
+    const g = keep(await made("waiting"));
+    g.tell(begin(), 0.02);
+    expect(over(g)).toEqual([]);
+    expect(g.texts()).toContain("Pick one chart");
+  });
+
+  test("puts the new screen in its place, without its slide", async () => {
+    const g = await enter({ slides: true });
+    g.tick(0.37);
+    expect(g.texts()).not.toContain("Lumi's match");
+    const shade = g.scan().find((p) => p.name === "phigros-1v1-shade");
+    expect([round(shade.x), round(shade.alpha)]).toEqual([0, 1]);
+  });
+
+  test.each(["Mask", "RectMask2D", "CanvasGroup"])("ends on a phone without %s", async (gone) => {
+    const g = await scene("waiting", { gone });
+    g.tick(3);
+    g.tell(begin(), 0.02);
+    g.tick(5);
+    expect(over(g)).toEqual([]);
+    expect(g.touch(330, 600)).toBe(true);
+    g.tick(0.5);
+    expect(g.touch(1920 - 250, 106)).toBe(true);
     g.forgive();
   });
 });

@@ -261,6 +261,20 @@ function moves.slide(root, box, to, from, last, draw, after)
   end, motion.both)
 end
 
+-- a slanted piece opening and closing at will, like a light behind a text: gives what to draw in, and show(k), how much of it
+-- is seen from its left. on a phone without masks it's there or not
+function moves.window(root, name, box)
+  local x, y, width, height = table.unpack(box)
+  local shape = bar(root, name, x - AWAY, y, width, height, UNSEEN)
+  local mask = cutting(shape, "Mask")
+  local inner = ui.group(shape.transform, "phigros-1v1-inner")
+  inner.anchoredPosition = { -x, y + height - 1080 }
+  return inner, function(k)
+    if mask then shape.transform.sizeDelta = { math.max(1, width * k), height } end
+    shape.transform.anchoredPosition = at((mask and k > 0 or k >= 0.5) and x or x - AWAY, y)
+  end
+end
+
 -- what's only there for a moment ------------------------------------------------------------------------------------------
 
 -- make(group) draws it and gives what draws it k of the way
@@ -291,6 +305,29 @@ local function beam(root, box, name, strong, wide)
     local left = k <= 0 and -AWAY or lerp(-wide * 2, width + wide + lean(height), k)
     for i, late in ipairs({ 0, 0.5, 1.1 }) do bars[i].transform.anchoredPosition = { left + late * wide, height } end
   end
+end
+
+-- three slanted bars crossing the whole screen, which hide what changes under them
+function moves.sweep(root, width, from)
+  for _, each in ipairs({ { 0, 0.16, 420 }, { 0.07, 1, 1500 }, { 0.15, 0.3, 300 } }) do
+    local wide = each[3]
+    moment(root, from + each[1], 0.62, function(group)
+      local shape = bar(group, "phigros-1v1-sweep", -AWAY, 0, wide, 1080, { 1, 1, 1, each[2] })
+      return function(k) shape.transform.anchoredPosition = at(lerp(-wide - 100, width + lean(1080) + 100, k), 0) end
+    end, motion.both)
+  end
+end
+
+-- the panel a part of a view is on, at once where it slides to
+function moves.settle(root)
+  local panel = root.parent
+  local group = try(function() return panel:GetComponent(UE.CanvasGroup) end)
+  local function put()
+    panel.anchoredPosition = { 0, 0 }
+    if group then group.alpha = 1 end
+  end
+  put()
+  motion.run(panel, motion.time(), 0.5, put)
 end
 
 -- a light crossing a slanted piece. o = { last =, strong =, wide = }
