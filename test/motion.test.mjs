@@ -42,6 +42,20 @@ describe("a move", () => {
     expect(told(g)).toEqual([]);
   });
 
+  test("is told once that it's done, though its ease was at 1 before", async () => {
+    const g = await game();
+    lua(g, `motion.run(owner("a"), motion.time(), 0.3, function(k, done) test.told[#test.told + 1] = tostring(done) end, function() return 1 end)
+      motion.run(owner("a"), motion.time() - 1, 0.3, function(k, done) test.told[#test.told + 1] = "over " .. tostring(done) end)
+      motion.run(owner("a"), motion.time(), 0.3, function(k, done) test.told[#test.told + 1] = "failed " .. tostring(done) if k > 0 and not done then error("on purpose") end end)`);
+    g.tick(1);
+    const all = told(g);
+    expect(all.filter((x) => x === "true")).toHaveLength(1);
+    expect(all.filter((x) => x === "false").length).toBeGreaterThan(5);
+    expect(all.filter((x) => x.startsWith("over"))).toEqual(["over true"]);
+    expect(all.filter((x) => x.startsWith("failed"))).toEqual(["failed false", "failed false", "failed true"]);
+    g.forgive();
+  });
+
   test("waits for its time, drawn as it starts", async () => {
     const g = await game();
     lua(g, `motion.run(owner("a"), motion.time() + 0.5, 0.2, tell("a"), motion.out3)`);

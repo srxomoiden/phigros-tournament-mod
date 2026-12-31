@@ -1,10 +1,11 @@
 -- what the screens are made of. they're drawn for 1920x1080 like docs/giao-dien, from the top left: at(x, y) is where
 -- that is for phigrospp.ui, which counts from the bottom. a wider phone has V.width
-local text = require("text")
+local motion, moves, text = require("motion"), require("moves"), require("text")
 local ui = phigrospp.ui
 local C = ui.colours
 
 local TWICE = 0.7 -- seconds between two taps meant as one
+local ZOOM = 0.9 -- seconds an avatar takes to shrink into its place
 
 local parts = { SLOPE = CS.SettingItemsManager.InverseSlope, OWN = { 1, 1, 1, 0.18 }, BLACK = { 0, 0, 0, 1 } }
 
@@ -29,11 +30,12 @@ function parts.tappable(V, root, x, y, width, height, fn)
   end
 end
 
--- the back arrow and the title, whose right end it gives
-function parts.top(V, root, title, back, width)
+-- the back arrow and the title, whose right end it gives. it comes from a second on, when given one
+function parts.top(V, root, title, back, width, from)
   V.back(root, back)
   parts.bar(root, 188, 10, 10, 104, { 1, 1, 1, 0.2 })
-  return 222 + V.text(root, at(222, 66), 56, title, C.white, 3, nil, width).preferredWidth
+  local say = moves.say(V, from, { letters = 0.018, last = 0.32 })
+  return 222 + say(root, at(222, 66), 56, title, C.white, 3, nil, width).preferredWidth
 end
 
 -- a section's name after its icon on a plate, and a line to its right end or to a note there
@@ -53,20 +55,24 @@ function parts.key(V, root, x, y, width, height, icon, fn)
   V.tappable(shape, fn)
 end
 
+-- a button like V.action's, moving as moves.button says when m is given
+function parts.action(V, root, x, y, width, label, fn, m)
+  moves.button(V, root, { x, y, width, 76 }, { label = label, size = 32, colour = C.faint, ink = fn and C.white or C.dim }, fn, m)
+end
+
 -- the button that goes on, at the bottom right. green when it's the thing to do, dim without fn
-function parts.go(V, root, label, fn, colour, ink)
-  local shape = V.plate(root, at(V.width - 400, 936), { 320, 76 }, fn and (colour or C.green) or C.faint, 34, label,
-    fn and (ink or C.dark) or C.dim)
-  if fn then V.tappable(shape, fn) end
+function parts.go(V, root, label, fn, colour, ink, m)
+  moves.button(V, root, { V.width - 400, 936, 320, 76 }, { label = label, size = 34, colour = fn and (colour or C.green) or C.faint,
+    ink = fn and (ink or C.dark) or C.dim }, fn, m)
 end
 
 -- Ready, then Cancel in its place once the server knows. a finger tapping Ready twice doesn't mean the second
-function parts.ready(V, root, match, on, able)
-  if not on then return parts.go(V, root, "Ready", able and function() match.ready(true) end or nil) end
+function parts.ready(V, root, match, on, able, m)
+  if not on then return parts.go(V, root, "Ready", able and function() match.ready(true) end or nil, nil, nil, m) end
   local drawn = now()
-  V.action(root, at(V.width - 400, 936), 320, "Cancel", function()
+  parts.action(V, root, V.width - 400, 936, 320, "Cancel", function()
     if now() - drawn >= TWICE then match.ready(false) end
-  end)
+  end, m)
 end
 
 -- one of a few choices, white when it's the one
@@ -103,12 +109,18 @@ function parts.name(V, root, pos, size, player, width, ink)
   return name + room
 end
 
--- a player's avatar cut to a slanted piece
-function parts.face(root, x, y, width, height, player)
+-- a player's avatar cut to a slanted piece, which it shrinks into from a second on
+function parts.face(root, x, y, width, height, player, from)
   local shape = parts.bar(root, x, y, width, height, C.dark)
   shape.gameObject:AddComponent(CS.UnityEngine.UI.Mask)
   local size = math.max(width + parts.lean(height), height)
-  parts.avatar(shape.transform, { (width - parts.lean(height)) / 2 - size / 2, height / 2 }, size, player)
+  local middle = (width - parts.lean(height)) / 2
+  local avatar = parts.avatar(shape.transform, { middle - size / 2, height / 2 }, size, player)
+  if moves.over(from, ZOOM) then return end
+  motion.run(avatar, from, ZOOM, function(k)
+    local big = size * (1.35 - 0.35 * k)
+    avatar.transform.sizeDelta, avatar.transform.anchoredPosition = { big, big }, { middle - big / 2, height / 2 }
+  end, motion.out3)
 end
 
 function parts.cover(root, x, y, width, height, card, sharp)

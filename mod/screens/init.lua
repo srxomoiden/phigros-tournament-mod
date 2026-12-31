@@ -109,6 +109,7 @@ on("update", log.guard(function()
   if not screen or not DRAWN[screen] or not placed() then return V.hide() end
   local drawn = DRAWN[screen]
   if stale or V.shown() ~= screen then
+    ctx.fresh = V.shown() ~= screen -- whether it just opened
     V.show(screen)
     stale = false
     drawn.draw(V, ctx)

@@ -26,16 +26,17 @@ local try = log.guard(function(fn, ...)
   return true
 end)
 
-local function shown(m, k) return try(m.draw, m.ease and m.ease(k) or k) end
+local function shown(m, k) return try(m.draw, m.ease and m.ease(k) or k, k >= 1) end
 
--- draw(k) with k from 0 to 1, for `seconds` from the second `from`. it's drawn as it starts right now
+-- draw(k, done) with k from 0 to 1, for `seconds` from the second `from`. it's drawn as it starts right now, and done once:
+-- an ease may give 1 before
 function motion.run(owner, from, seconds, draw, ease)
   local m = { owner = owner, from = from, last = seconds, draw = draw, ease = ease }
   local k = motion.still() and 1 or math.max(0, math.min(1, (motion.time() - from) / seconds))
   if shown(m, k) and k < 1 then
     going[#going + 1] = m
   elseif k < 1 then
-    try(draw, 1)
+    try(draw, 1, true)
   end
 end
 
@@ -68,7 +69,7 @@ local function step(m, t)
   end
   local k = math.min(1, (t - m.from) / m.last)
   if shown(m, k) then return k < 1 end
-  if k < 1 then try(m.draw, 1) end
+  if k < 1 then try(m.draw, 1, true) end
   return false
 end
 

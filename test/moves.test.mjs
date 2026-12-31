@@ -1,0 +1,287 @@
+// how the mod's screens move: each ends as it's drawn at once with less motion, and can be used from its first frame
+import { afterEach, describe, expect, test } from "vitest";
+import { boot } from "./game.mjs";
+import { KAITO, LUMI, SCENES, scene as made, state } from "./scenes.mjs";
+
+const games = [];
+afterEach(() => games.splice(0).forEach((g) => g.close()));
+const keep = (g) => (games.push(g), g);
+const scene = async (name, options) => keep(await made(name, { moves: true, ...options }));
+
+const round = (x) => Math.round(x * 10) / 10 + 0;
+const clear = (p) => p.alpha * (p.colour?.[3] ?? 1) < 0.02;
+/** what's seen on screen, in the order it's drawn */
+const seen = (g) => g.scan().filter((p) => ["bar", "rect", "text", "cover", "avatar"].includes(p.kind) && p.name !== "phigros-1v1-idle" && p.text !== "" && !clear(p))
+  .map((p) => ({ kind: p.kind, box: [p.x, p.y, p.w, p.h].map(round), text: p.text, size: p.size, align: p.align, icon: p.icon, avatar: p.avatar, cover: p.cover, turn: round(p.turn),
+    colour: p.colour?.map((c) => Math.round(c * 1000) / 1000), alpha: round(p.alpha), clips: p.clips.map((c) => ({ box: [c.x, c.y, c.w, c.h].map(round), slant: c.slant })) }));
+
+const KEEP = `local motion, moves = require("motion"), require("moves")
+  motion.test = motion.test or { root = phigrospp.ui.screen("test", 1), V = phigrospp.ui.view("phigros-1v1") }
+  local root, V, now = motion.test.root, motion.test.V, motion.time() `;
+const lua = (g, code) => g.lua(KEEP + code);
+async function game(options = {}) {
+  const g = keep(await boot(options));
+  lua(g, "");
+  return g;
+}
+/** what a move leaves, next to what's drawn there without it */
+async function against(moving, plain, options) {
+  const [g, h] = [await game(options), await game()];
+  lua(g, moving);
+  lua(h, plain);
+  g.tick(3);
+  if (options) g.forgive();
+  return [seen(g), seen(h)];
+}
+
+const INSIDE = `phigrospp.ui.bar(at, "x", { 300, 500 }, { 400, 100 }, { 1, 1, 1, 0.2 }) V.text(at, { 320, 450 }, 40, "Inside")`;
+
+describe("a piece opening", () => {
+  test.each(["", "right = true"])("shows more and more of it, then is as if it was always there (%s)", async (o) => {
+    const g = await game();
+    lua(g, `moves.open(root, { 300, 580, 400, 100 }, { from = now + 0.2, last = 0.4, ${o} }, function(at) ${INSIDE} end)`);
+    const width = () => {
+      const p = g.scan().find((x) => x.text === "Inside");
+      expect(p.clips).toHaveLength(1);
+      const [clip] = p.clips;
+      if (clip.x < -1000) return 0; // it waits off the screen
+      expect(round(p.x)).toBe(320);
+      expect(round(o ? clip.x + clip.w : clip.x)).toBe(o ? 700 : 300);
+      return clip.w;
+    };
+    const widths = [width()];
+    for (let i = 0; i < 5; i++) {
+      g.tick(0.1);
+      widths.push(width());
+    }
+    expect(widths[1]).toBe(0);
+    expect(widths.slice(1)).toEqual(widths.slice(1).toSorted((a, b) => a - b));
+    expect(widths.at(-1)).toBeGreaterThan(395);
+    g.tick(1);
+    const h = await game();
+    lua(h, `local at = root ${INSIDE}`);
+    expect(seen(g)).toEqual(seen(h));
+  });
+
+  test("is drawn at once when its time is over, or with less motion", async () => {
+    const [g, h] = [await game(), await game()];
+    h.setting("Reduce motion", true);
+    lua(g, `moves.open(root, { 300, 580, 400, 100 }, { from = now - 1 }, function(at) ${INSIDE} end)`);
+    lua(h, `moves.open(root, { 300, 580, 400, 100 }, { from = now }, function(at) ${INSIDE} end)`);
+    for (const each of [g, h]) expect(each.scan().find((p) => p.text === "Inside").parent).toBe("test");
+  });
+
+  test("without masks is there at once", async () => {
+    const [a, b] = await against(`moves.open(root, { 300, 580, 400, 100 }, { from = now + 0.2 }, function(at) ${INSIDE} end)`, `local at = root ${INSIDE}`, { gone: "Mask" });
+    expect(a).toEqual(b);
+  });
+});
+
+describe("a text", () => {
+  const SAY = (value, more = "") => `(root, { 300, 500 }, 60, ${JSON.stringify(value)}${more})`;
+  const pieces = (g) => g.scan().filter((p) => p.kind === "text");
+
+  test.each([["Lumi", 4], ["W".repeat(24), 24], ["長い曲", 3], ["Trần", 4], ["Song 2 of 3", 8], ["a🎵b", 0], ["e\u0301a", 0], ["", 0]])("of %s comes letter by letter, but one that can't be taken apart", async (value, letters) => {
+    const g = await game();
+    lua(g, `moves.say(V, now, { letters = 0.02 })${SAY(value)}`);
+    g.tick(0.2);
+    if (letters) {
+      expect(pieces(g)).toHaveLength(letters);
+      g.tick((letters - 1) * 0.02 + 0.34 - 0.2 - 0.01);
+      const last = pieces(g).toSorted((a, b) => a.x - b.x).at(-1);
+      expect(Math.abs(last.x + g.measure(last.text, 60) - 300 - g.measure(value, 60))).toBeLessThan(1);
+    }
+    g.tick(1);
+    const h = await game();
+    lua(h, `V.text${SAY(value)}`);
+    expect(seen(g)).toEqual(seen(h));
+    expect(pieces(g)).toHaveLength(1);
+  });
+
+  test.each([["in the middle", ", nil, 4, { 0.5, 0.5 }"], ["from the right", ", nil, 5, { 1, 0.5 }"], ["cut to a box", ", nil, 3, nil, 200"]])("%s keeps its place", async (_, more) => {
+    const g = await game();
+    lua(g, `moves.say(V, now, { letters = 0.01, last = 0.3 })${SAY("Kaito_Mochi", more)}`);
+    g.tick(0.39);
+    const [first] = pieces(g).toSorted((a, b) => a.x - b.x);
+    const wide = g.measure("Kaito_Mochi", 60);
+    expect(Math.abs(first.x - (300 - (more.includes("4") ? wide / 2 : more.includes("5") ? wide : 0)))).toBeLessThan(1);
+    g.tick(1);
+    const h = await game();
+    lua(h, `V.text${SAY("Kaito_Mochi", more)}`);
+    expect(seen(g)).toEqual(seen(h));
+  });
+
+  test("rises into its line, over the one it was", async () => {
+    const g = await game();
+    lua(g, `moves.say(V, now, { was = { "Not ready", { 1, 1, 1, 0.5 } } })${SAY("Ready")}`);
+    g.tick(0.07);
+    const [ready, old] = ["Ready", "Not ready"].map((t) => pieces(g).find((p) => p.text === t));
+    expect(ready.y).toBeLessThan(500);
+    expect(old.y).toBeGreaterThan(500);
+    expect(ready.clips).toHaveLength(1);
+    g.tick(1);
+    const h = await game();
+    lua(h, `V.text${SAY("Ready")}`);
+    expect(seen(g)).toEqual(seen(h));
+  });
+
+  test("that stays the same doesn't move", async () => {
+    const g = await game();
+    lua(g, `moves.say(V, now, { was = { "Ready" } })${SAY("Ready")}`);
+    expect(pieces(g)).toMatchObject([{ text: "Ready", clips: [] }]);
+  });
+
+  test("counts up to what it says", async () => {
+    const g = await game();
+    lua(g, `moves.count(V.text${SAY("RKS 15.87")}, now + 0.1, 0.5, function(k) return ("RKS %.2f"):format(15.87 * k) end)`);
+    expect(pieces(g)[0].text).toBe("RKS 0.00");
+    g.tick(0.35);
+    expect(pieces(g)[0].text).toMatch(/^RKS 1[2-5]/);
+    g.tick(1);
+    expect(pieces(g)[0].text).toBe("RKS 15.87");
+  });
+
+  test.each(["RectMask2D", "Mask", "CanvasGroup"])("without %s is there all the same", async (gone) => {
+    const [a, b] = await against(`moves.say(V, now)${SAY("Ready")} moves.say(V, now, { letters = 0.02 })${SAY("Lumi")}`, `V.text${SAY("Ready")} V.text${SAY("Lumi")}`, { gone });
+    expect(a).toEqual(b);
+  });
+});
+
+describe("what's only there for a moment", () => {
+  const ALL = `local box = { 300, 580, 400, 100 }
+    moves.light(root, box, now + 0.1) moves.rays(root, box, now + 0.1, { colour = { 1, 1, 1, 1 }, count = 5, reach = 120 }) moves.ring(root, box, now + 0.1)`;
+  test("comes at its time and leaves nothing", async () => {
+    const g = await game();
+    lua(g, ALL);
+    expect(seen(g)).toEqual([]);
+    g.tick(0.3);
+    expect(seen(g).length).toBeGreaterThan(10);
+    g.tick(1.5);
+    expect(g.scan().filter((p) => p.kind !== "canvas").length).toBe(0);
+  });
+
+  test("isn't there late, or with less motion", async () => {
+    const [g, h] = [await game(), await game()];
+    h.setting("Reduce motion", true);
+    lua(g, ALL.replaceAll("now + 0.1", "now - 2"));
+    lua(h, ALL);
+    for (const each of [g, h]) {
+      const before = each.made;
+      each.tick(0.3);
+      expect(each.made).toBe(before);
+      expect(seen(each)).toEqual([]);
+    }
+  });
+
+  test("without masks only does without its light", async () => {
+    const g = await game({ gone: "Mask" });
+    lua(g, ALL);
+    g.tick(0.3);
+    expect(seen(g).length).toBeGreaterThan(5);
+    g.tick(1.5);
+    expect(seen(g)).toEqual([]);
+    expect(g.logs.join()).toContain("Mask");
+    g.forgive();
+  });
+});
+
+/** a scene once it stopped moving, next to the same with less motion: some are said twice, to tell what they change */
+async function same(name, { width, long, seconds = 4 }) {
+  const options = { width, long };
+  const [g, h] = [await scene(name, options), await scene(name, { ...options, moves: false })];
+  g.tick(seconds);
+  h.tick(seconds);
+  const [a, b] = [seen(g), seen(h)];
+  expect(b.length).toBeGreaterThan(10);
+  expect(a).toEqual(b);
+}
+
+const WIDTHS = [1920, 2400].flatMap((width) => [false, true].map((long) => ({ width, long })));
+
+describe("the waiting room", () => {
+  describe.each(WIDTHS)("on a screen of $width, long names: $long", (options) => {
+    test.each(["waiting", "alone", "few", "fewGuest", "away"])("ends as it was: %s", (name) => same(name, options));
+  });
+
+  const ready = (me, them) => state("waiting", { players: [{ ...LUMI, told: true, ready: me }, { ...KAITO, told: true, ready: them }] });
+  const enter = async (first) => {
+    const g = await scene("waiting");
+    g.tell(first);
+    g.tick(4);
+    return g;
+  };
+
+  test("takes every tap from its first frame", async () => {
+    const g = await scene("waiting", { first: true });
+    const at = (x, y) => g.touch(x, 1080 - y);
+    expect(at(1920 - 400 + 150, 936 + 38)).toBe(true);
+    expect(g.said).toEqual([{ t: "ready", ready: true }]);
+    expect(at(1920 - 346 + 120, 28 + 38)).toBe(true);
+    expect(g.shared).toHaveLength(1);
+    expect(at(65, 66)).toBe(true);
+    g.tick(0.1);
+    expect(g.popup.title).toBe("Leave the room?");
+    g.answer(false);
+  });
+
+  test("only moves the one who's ready, and is heard once", async () => {
+    const g = await enter(ready(false, false));
+    const mine = () => g.scan().filter((p) => p.x > 100 && p.x < 900 && p.y > 480 && p.y < 950 && !/-(ray|light)$/.test(p.name));
+    const [before, heard] = [mine(), g.heard.length];
+    g.tell(ready(false, true));
+    expect(mine()).toEqual(before);
+    expect(g.scan().filter((p) => p.text === "Not ready")).toHaveLength(2);
+    g.tick(1);
+    expect(mine()).toEqual(before);
+    expect(g.texts()).toEqual(expect.arrayContaining(["Ready", "Kaito_Mochi is ready."]));
+    expect(g.heard.slice(heard).map((s) => s.name)).toEqual(["ready"]);
+  });
+
+  test("opens the place of who comes, and of who left", async () => {
+    const g = await scene("alone");
+    g.tick(4);
+    const mine = () => g.scan().filter((p) => p.avatar === "a").map((p) => [p.x, p.w, p.clips]);
+    const before = mine();
+    g.tell(ready(false, false));
+    const cut = () => g.scan().find((p) => p.avatar === "b").clips.length;
+    expect(cut()).toBe(2);
+    expect(mine()).toEqual(before);
+    g.tick(2);
+    expect(cut()).toBe(1);
+    g.tell(SCENES.alone.state);
+    g.tick(2);
+    expect(g.texts()).toContain("Waiting for a player");
+  });
+
+  test("makes nothing while nothing happens", async () => {
+    const g = await enter(ready(false, true));
+    const before = g.made;
+    g.tick(3);
+    expect(g.made).toBe(before);
+    expect(g.scan().some((p) => p.name === "phigros-1v1-idle")).toBe(true);
+  });
+
+  test("goes on from where it was when it's told something meanwhile", async () => {
+    const g = await scene("waiting");
+    g.tick(0.35);
+    const open = () => g.scan().find((p) => p.avatar === "a").clips[0].w;
+    const before = open();
+    g.tell(ready(true, true));
+    expect(open()).toBeGreaterThan(before);
+    expect(open()).toBeLessThan(800);
+    g.tick(4);
+    const h = keep(await made("waiting"));
+    h.tell(ready(true, true));
+    expect(seen(g)).toEqual(seen(h));
+  });
+
+  test.each(["RectMask2D", "CanvasGroup", "AudioSource"])("is all there on a phone without %s", async (gone) => {
+    const [g, h] = [await scene("waiting", { gone }), await scene("waiting", { moves: false })];
+    g.tick(4);
+    h.tick(4);
+    expect(seen(g)).toEqual(seen(h));
+    expect(g.texts()).toEqual(h.texts());
+    expect(g.tap("Ready", 2)).toBe(true); // the first is what Kaito_Mochi is
+    g.forgive();
+  });
+});
