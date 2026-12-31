@@ -213,6 +213,14 @@ describe("the heartbeat", () => {
 
   test("is full without music, and silent when the music is", async () => {
     expect(heart(await counting({ music: false })).volume).toBe(1);
+    // whatever sound of the mod's is still heard
+    const g = await menu({ music: 0.2 });
+    g.lua(`require("sound").prepare()`);
+    g.tick(6);
+    g.lua(`require("sound").play("pick")`);
+    g.count();
+    expect(g.heard).toHaveLength(1);
+    expect(heart(g).volume).toBe(0.2);
     expect(heart(await counting({ music: 0 })).volume).toBe(0);
   });
 

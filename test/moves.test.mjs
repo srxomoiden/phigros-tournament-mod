@@ -312,6 +312,17 @@ describe("the picks and bans", () => {
   };
   const covers = (g) => g.scan().filter((p) => p.cover);
 
+  test("put a card back that was left for another at once", async () => {
+    const g = await scene("choosing5");
+    g.tick(3);
+    const before = g.scan().filter((p) => p.kind === "cover").map((p) => round(p.y));
+    expect(g.touch(300, 600)).toBe(true);
+    g.tick(0.13);
+    expect(g.touch(480, 600)).toBe(true);
+    g.tick(3);
+    expect(g.scan().filter((p) => p.kind === "cover").map((p) => round(p.y))).toEqual(before);
+  });
+
   test("take a tap on a card from the first frame, then the button, once", async () => {
     const g = await scene("choosing5", { first: true });
     expect(g.touch(330, 600)).toBe(true);
@@ -634,6 +645,21 @@ describe("the end of a match", () => {
     expect(g.texts()).not.toContain("Total accuracy");
     expect(g.touch(1920 - 480, 130)).toBe(true);
     expect(g.said.filter((m) => m.t === "rematch")).toHaveLength(1);
+  });
+
+  test.each([["Back to 1v1", 1720, 140], ["Rematch", 1440, 130]])("isn't skipped into %s, which can't be seen yet", async (_, x, y) => {
+    for (const between of [0.1, 0.35, 0.45]) {
+      const g = await enter("won");
+      g.tick(1.5);
+      g.touch(x, y);
+      g.tick(between);
+      g.touch(x, y);
+      g.tick(0.1);
+      expect(g.said).toEqual([]);
+      g.tick(1);
+      g.touch(x, y);
+      expect(g.said).toHaveLength(1);
+    }
   });
 
   test("keeps a rematch asked for meanwhile, and stops for its picks and bans", async () => {

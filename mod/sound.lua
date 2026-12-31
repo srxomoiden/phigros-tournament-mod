@@ -71,8 +71,8 @@ end)
 
 -- at a second of motion's clock, unless it was pushed past it
 function sound.at(owner, from, name, loud)
-  motion.at(owner, from, function()
-    if motion.time() - from <= LATE then sound.play(name, loud) end
+  motion.at(owner, from, function(frame) -- by now what the frame drew may have taken longer
+    if frame - from <= LATE then sound.play(name, loud) end
   end)
 end
 

@@ -296,6 +296,15 @@ describe("the sounds", () => {
     expect(names(g)).toEqual(["pick", "win"]);
   });
 
+  test("aren't dropped for what's drawn in their frame, however long it takes", async () => {
+    const g = await ready();
+    lua(g, `local t, time = motion.time() + 0.2, motion.time
+      motion.at(owner("a"), t, function() motion.time = function() return time() + 1 end end)
+      require("sound").at(owner("a"), t, "win")`);
+    g.tick(0.5);
+    expect(names(g)).toEqual(["win"]);
+  });
+
   test("share one source, made again in the next scene", async () => {
     const g = await ready();
     const sources = () => g.sounds.filter((s) => s.name === "phigros-1v1-sound").length;

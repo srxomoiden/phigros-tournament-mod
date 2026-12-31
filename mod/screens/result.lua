@@ -36,7 +36,11 @@ local function big(V, root, x, wide, icon, label, fn, from)
     phigrospp.ui.rect(inner, "phigros-1v1-icon", at(middle, 924), { 60, 60 }, ink, { 0.5, 0.5 }).sprite = phigrospp.ui.icon(icon)
     moves.say(V, from and from + 0.2)(inner, at(middle, 976), 26, label, ink, 4, { 0.5, 0.5 })
   end)
-  if fn then parts.tappable(V, root, x, 870, wide, 144, fn) end
+  if not fn then return end
+  parts.tappable(V, root, x, 870, wide, 144, function()
+    -- a second tap to skip what came before isn't for a button that can't be seen yet
+    if motion.still() or not landed or motion.time() >= landed then fn() end
+  end)
 end
 
 function result.draw(V, ctx)

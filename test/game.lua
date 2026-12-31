@@ -275,9 +275,12 @@ function LOUD.Play(t)
   raw.began, raw.length = G.clock, rawget(raw.props.clip, "raw").length
 end
 function LOUD.PlayOneShot(t, clip, loud)
-  part(t, "PlayOneShot")
+  local raw = part(t, "PlayOneShot")
   if not object(clip) or rawget(clip, "raw").kind ~= "clip" then error("not a clip", 2) end
   G.heard[#G.heard + 1] = { name = rawget(clip, "raw").name, loud = loud or 1, at = G.clock }
+  -- its source is playing for as long
+  if not LOUD.isPlaying(raw) then raw.began, raw.length = G.clock, 0 end
+  raw.length = math.max(raw.length, G.clock - raw.began + (rawget(clip, "raw").length or 0))
 end
 function LOUD.Stop(t) part(t, "Stop").began = nil end
 function LOUD.isPlaying(raw) return raw.began ~= nil and G.clock - raw.began < raw.length end

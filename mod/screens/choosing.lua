@@ -178,7 +178,7 @@ local function choose(card, box, colour, from)
   moves.around(mark.group, box, from, colour, nil, function() card.edge.color = colour end)
   moves.breathe(mark.group, box, colour, from + 0.32)
   if moves.over(from, 0.3) then return end
-  motion.run(mark.group, from, 0.3, function(k, done)
+  motion.run(card.outer, from, 0.3, function(k, done)
     card.outer.anchoredPosition = at(card.x, card.y - (done and 0 or 12 * math.sin(k * math.pi)))
   end)
 end

@@ -99,7 +99,7 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Lập trình và kiểm thử, có cài đặt giảm chuyển động
   - [x] Bỏ hai bài của chương 8 khỏi lượt rút
   - [x] Nền kính mờ, viền phát sáng cho màn ban/pick
-  - [ ] Rà soát độc lập
+  - [x] Rà soát độc lập và sửa các lỗi tìm được
   - [ ] Phát hành `v0.1.0-alpha.4`
   - [ ] Thử trên [điện thoại thật](docs/thu-nghiem.md)
 - [ ] Giải lớn

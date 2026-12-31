@@ -33,6 +33,7 @@ Kế hoạch và thiết kế không nói tới các điểm dưới đây, ho�
 | Chạm để bỏ qua thì bỏ luôn các tiếng của đoạn đó | Bỏ qua lúc cộng điểm thì không nghe tiếng thắng |
 | Lúc có clip thì bỏ ảnh tĩnh bên dưới, clip tự hiện ảnh đó tới khi chạy | Clip không chạy được thì vẫn thấy ảnh. Không đọc được ảnh thì nền đen như alpha.3 |
 | Tấm đen sau câu nhắc rộng hơn bản vẽ, đủ cho tên 24 ký tự | Nền bị che thêm một chút |
+| **Rematch** và **Back to 1v1** chỉ nhận tap sau khi màn kết quả hiện xong nửa giây, để chạm đúp bỏ qua không làm rời phòng | Bấm rất nhanh thì phải bấm lại |
 | Các tiếng to theo nhạc menu, tắt nhạc thì tắt theo, như tiếng tim | Người tắt nhạc không nghe được tiếng nào |
 
 ## Phải thử mới biết
@@ -72,6 +73,11 @@ Tìm thấy trong lượt rà soát độc lập, không làm hỏng trận đ�
 4. Server từ chối một yêu cầu sai thì mod lại báo "The 1v1 server can't be reached".
 5. Nếu cả hai máy đều mất hơn 20 giây để vào một bài thì trận cứ lặp giữa Ready và màn tải.
 6. Chưa giới hạn số phòng mỗi người tạo, nên ai biết địa chỉ server cũng có thể dùng hết hạn mức miễn phí trong ngày.
+
+Tìm thấy trong lượt rà soát alpha.4:
+
+7. Nếu game không đặt được ảnh nền vào màn ban/pick (khó xảy ra) thì nền có thể trắng thay vì đen. Vẫn chọn và cấm được.
+8. Ẩn app lâu giữa lúc tung đồng xu hoặc cộng điểm có thể để lại vài dòng lỗi vô hại trong nhật ký.
 
 Đã sửa ở alpha.4:
 

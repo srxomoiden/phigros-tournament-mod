@@ -45,7 +45,7 @@ function motion.loop(owner, draw)
   if not motion.still() then going[#going + 1] = { owner = owner, draw = draw, loops = true } end
 end
 
--- fn() once, at a second
+-- fn(the second its frame began) once, at a second
 function motion.at(owner, from, fn) going[#going + 1] = { owner = owner, from = from, fn = fn } end
 
 function motion.skip(to) ahead = ahead + math.max(0, to - motion.time()) end
@@ -64,7 +64,7 @@ local function step(m, t)
   if m.loops then return try(m.draw, t) == true end
   if t < m.from then return true end
   if m.fn then
-    try(m.fn)
+    try(m.fn, t)
     return false
   end
   local k = math.min(1, (t - m.from) / m.last)
