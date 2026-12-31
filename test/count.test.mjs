@@ -122,6 +122,6 @@ describe("the countdown to a song", () => {
     expect(songs).toBe(3);
     await until(() => !black(g).length);
     expect(hearts(g)).toEqual([]);
-    expect(g.decoded).toHaveLength(1);
+    expect(g.decoded.filter((f) => f.endsWith("heartbeat.ogg"))).toHaveLength(1);
   }, 20_000);
 });

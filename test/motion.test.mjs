@@ -203,3 +203,95 @@ describe("the fake game", () => {
     expect(g.heard).toEqual([{ name: "beep", loud: 0.4, at: expect.any(Number) }]);
   });
 });
+
+describe("the sounds", () => {
+  const NAMES = ["tick", "sweep", "ready", "pick", "ban", "last", "rise", "win", "lose"];
+  const names = (g) => g.heard.map((s) => s.name);
+  const ready = async (options) => {
+    const g = await game(options);
+    g.lua(`require("sound").prepare() require("sound").prepare()`);
+    g.tick(6);
+    return g;
+  };
+
+  test("are read one after another, once", async () => {
+    const g = await game();
+    g.lua(`require("sound").prepare()`);
+    g.tick(0.05);
+    expect(g.decoded).toHaveLength(1);
+    g.tick(6);
+    g.lua(`require("sound").prepare()`);
+    g.tick(1);
+    expect(g.decoded.toSorted()).toEqual(NAMES.map((n) => `mod/sounds/${n}.ogg`).toSorted());
+  });
+
+  test("are played by name, as loud as the game's music", async () => {
+    const g = await ready({ music: 0.5 });
+    g.lua(`require("sound").play("pick") require("sound").play("tick", 0.5)`);
+    expect(g.heard).toMatchObject([{ name: "pick", loud: 0.5 }, { name: "tick", loud: 0.25 }]);
+  });
+
+  test("follow the music's loudness, and never their own", async () => {
+    const g = await ready({ music: 0 });
+    g.lua(`require("sound").play("win")`);
+    expect(names(g)).toEqual([]);
+    // another source of the mod is playing, louder than the music
+    g.lua(`local UE = CS.UnityEngine
+      local source = phigrospp.ui.overlay("phigros-1v1-start", 5):AddComponent(UE.AudioSource)
+      local clip = UE.AudioClip.Create("beat", 5000, 1, 100, false) clip:SetData(phigrospp.json.list({ 0, 0 }), 0)
+      source.clip, source.volume = clip, 1 source:Play()`);
+    g.tick(1.1);
+    g.lua(`require("sound").play("win")`);
+    expect(names(g)).toEqual([]);
+  });
+
+  test("are heard over a menu without music", async () => {
+    const g = await ready({ music: false });
+    g.lua(`require("sound").play("win")`);
+    expect(g.heard).toMatchObject([{ name: "win", loud: 1 }]);
+  });
+
+  test("not read yet or not to be read are silent", async () => {
+    const g = await game();
+    g.lua(`require("sound").play("pick")`);
+    const bad = await ready({ sound: "bad" });
+    bad.lua(`for _, name in ipairs({ "tick", "win" }) do require("sound").play(name) end`);
+    expect([...names(g), ...names(bad)]).toEqual([]);
+    expect(bad.decoded).toHaveLength(NAMES.length);
+  });
+
+  test("without a sound engine never fail", async () => {
+    const g = await game({ gone: "AudioSource" });
+    g.lua(`require("sound").prepare()`);
+    g.tick(6);
+    g.lua(`require("sound").play("pick")`);
+    expect(g.errors).toEqual([]);
+    g.forgive();
+  });
+
+  test("come at their time, but not those jumped over", async () => {
+    const g = await ready();
+    lua(g, `local sound, t = require("sound"), motion.time()
+      sound.at(owner("a"), t + 0.2, "pick") sound.at(owner("a"), t + 0.6, "ban") sound.at(owner("a"), t + 1.6, "win", 0.5) test.t = t`);
+    g.tick(0.1);
+    expect(names(g)).toEqual([]);
+    g.tick(0.2);
+    expect(names(g)).toEqual(["pick"]);
+    lua(g, "motion.skip(test.t + 1.5)");
+    g.tick(0.5);
+    expect(names(g)).toEqual(["pick", "win"]);
+  });
+
+  test("share one source, made again in the next scene", async () => {
+    const g = await ready();
+    const sources = () => g.sounds.filter((s) => s.name === "phigros-1v1-sound").length;
+    g.lua(`for _, name in ipairs({ "${NAMES.join('", "')}" }) do require("sound").play(name) end`);
+    expect(names(g).toSorted()).toEqual(NAMES.toSorted());
+    expect(sources()).toBe(1);
+    g.emit("scene", "SongSelector");
+    expect(sources()).toBe(0);
+    g.lua(`require("sound").play("pick")`);
+    expect(sources()).toBe(1);
+    expect(names(g).at(-1)).toBe("pick");
+  });
+});
