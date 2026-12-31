@@ -671,7 +671,7 @@ describe("the end of a match", () => {
 describe("the lights behind the picks and bans", () => {
   const lit = (g) => g.scan().filter((p) => p.picture);
   const film = (g) => g.scan().filter((p) => p.film);
-  const plates = (g) => g.scan().filter((p) => p.name === "phigros-1v1-plate");
+  const plates = (g) => g.scan().filter((p) => p.name === "phigros-1v1-under");
 
   test.each([1920, 2400, 2520])("cover a screen of %d from the first frame, under everything else", async (width) => {
     const g = await scene("choosing", { width, first: true });
@@ -756,6 +756,16 @@ describe("the lights behind the picks and bans", () => {
       expect(dark(g)).toBe(0);
       expect(film(g)).toHaveLength(1);
     }
+  });
+
+  test("leave no empty plate where there's no button", async () => {
+    const at = (g) => plates(g).filter((p) => p.x > 1400 && p.y < 150);
+    const g = await scene("theirs");
+    g.tick(3);
+    expect(at(g)).toEqual([]);
+    g.tell(SCENES.choosing.state);
+    g.tick(2);
+    expect(at(g)).toHaveLength(1);
   });
 
   test.each(WIDTHS)("leave every text outside the cards on a dark plate ($width, long names: $long)", async (options) => {

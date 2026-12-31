@@ -1,6 +1,6 @@
 # Thiết kế: chuyển động và âm thanh (bản alpha.4)
 
-Ngày 31/12/2026. Trạng thái: **chờ duyệt**. Hình, nhịp và bộ âm thanh A đã duyệt ngày 31/12/2026 qua
+Ngày 31/12/2026. Trạng thái: **đã duyệt ngày 31/12/2026**. Hình, nhịp và bộ âm thanh A đã duyệt ngày 31/12/2026 qua
 [bản xem trước](../../giao-dien/chuyen-dong/README.md). [Kế hoạch lập trình](../plans/2026-12-31-chuyen-dong-alpha4.md).
 
 Mục đánh dấu **[tự chọn]** là chỗ bản xem trước chưa nói tới, người viết tự quyết và có thể đổi. Những điều nói về Phigros++ được đọc

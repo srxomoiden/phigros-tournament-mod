@@ -65,6 +65,24 @@ Một trận với máy là thử được gần hết. Hai người dùng hai b
 - [ ] Cài đặt, tab **Phigros++**, mục **1v1**, bấm **Check boss videos** hai lần, gửi mình cả hai: một lần ở màn chọn chương,
       một lần sau khi mở chương có bài boss
 
+## 4. Chuyển động, âm thanh và nền (bản alpha.4)
+
+Chưa thử trên điện thoại. Một trận với máy là đủ cho gần hết, trừ các mục có hai người. Bản alpha.3 và alpha.4 vẫn đấu được với nhau.
+
+- [ ] Phòng chờ: khung mở ra theo cạnh nghiêng, chữ trồi lên. Bấm **Ready** ngay lúc nút còn đang mở: vẫn nhận
+- [ ] Hai bên Ready: ba vệt quét qua, đồng xu chạy qua lại rồi dừng ở người chọn trước, tên hai người bay về đúng chỗ, không nháy, không thấy hai bản chồng lên nhau
+- [ ] Lần nữa, chạm màn hình lúc đồng xu đang chạy: vào thẳng ban/pick
+- [ ] **Nền ban/pick**: lưới kính mờ, chỉ viền sáng theo sóng, lặp lại không khựng. Nếu lưới đứng yên hoặc nền đen thì gửi log
+- [ ] Chữ vẫn dễ đọc khi sóng sáng đi qua
+- [ ] Chọn, cấm, bài quyết định: mỗi thứ có hiệu ứng và tiếng riêng, máy không giật
+- [ ] 5 giây cuối của lượt: đồng hồ đập đỏ, mỗi giây một tiếng
+- [ ] Hết trận: Acc từng bài cộng vào tổng, rồi mới lộ người thắng, rồi bay về màn kết quả
+- [ ] Hai người: máy người thắng có mảnh vàng, máy người thua lặng hơn
+- [ ] Chạm giữa lúc cộng điểm: về thẳng màn kết quả, **Rematch** bấm được ngay
+- [ ] Độ to của tiếng so với nhạc menu. Tắt nhạc trong game thì các tiếng này cũng tắt
+- [ ] Cài đặt, tab **Phigros++**, mục **1v1**, bật **Reduce motion**: các màn hiện ngay như alpha.3, nền ban/pick đứng yên, vẫn có tiếng
+- [ ] Ẩn app giữa lúc tung đồng xu rồi quay lại: không có gì kẹt trên màn
+
 ## Gửi lỗi
 
 1. Vào cài đặt của game, tab **Phigros++**, mục **1v1**, bấm **Share log** ngay sau khi gặp lỗi (tắt game là mất log).

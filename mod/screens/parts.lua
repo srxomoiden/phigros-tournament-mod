@@ -21,7 +21,7 @@ end
 
 -- what's behind the texts that are read over the lights, so that they stay clear as a wave goes by
 function parts.plate(root, x, y, width, height, dark)
-  return ui.bar(root, "phigros-1v1-plate", at(x, y), { width, height }, { 0, 0, 0, dark or 0.66 })
+  return ui.bar(root, "phigros-1v1-under", at(x, y), { width, height }, { 0, 0, 0, dark or 0.66 })
 end
 
 -- takes the taps of a high slanted piece. the game only looks for a finger in a piece's rectangle, which a slanted one

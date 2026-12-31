@@ -294,8 +294,7 @@ function choosing.draw(V, ctx)
 
   lights.draw(V, ctx.opens)
   V.part("plates", "", function(root)
-    for _, each in ipairs({ { -60, 10, 238, 104, 0.8, 0 }, { 208, 10, 430, 104, 0.66, 0 }, { 780, 832, V.width - 1180, 128, 0.66, 0.26 },
-      { V.width - 400, 936, 320, 76, 0.66, 0.45 } }) do
+    for _, each in ipairs({ { -60, 10, 238, 104, 0.8, 0 }, { 208, 10, 430, 104, 0.66, 0 }, { 780, 832, V.width - 1180, 128, 0.66, 0.26 } }) do
       local x, y, width, high, dark, late = table.unpack(each)
       moves.open(root, { x, y, width, high }, { from = began + late, edge = false }, function(inner) parts.plate(inner, x, y, width, high, dark) end)
     end
@@ -395,6 +394,7 @@ function choosing.draw(V, ctx)
       end, nil, nil, { slot = "on", from = over, calls = true })
     end
     if not step then return end
+    moves.open(root, { V.width - 400, 936, 320, 76 }, { from = going, edge = false }, function(inner) parts.plate(inner, V.width - 400, 936, 320, 76) end)
     local ban = step.kind == "ban"
     parts.go(V, root, WORDS[step.kind], pick and function() match.choose(pick) end or nil, ban and DANGER or C.green, ban and C.white or C.dark,
       { slot = "go", from = going, lit = lit, calls = true, off = pick and { label = WORDS[step.kind], size = 34, colour = C.faint, ink = C.dim } or nil })
