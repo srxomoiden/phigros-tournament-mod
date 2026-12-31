@@ -15,7 +15,7 @@ const factory = new LuaFactory();
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** waits until check() is true, or fails with what it last saw */
+/** waits until check() is true, or fails with what it last saw. what can be a function, to say how things are by then */
 export async function until(check, { timeout = 10_000, what = "it" } = {}) {
   const end = Date.now() + timeout;
   let last;
@@ -25,7 +25,7 @@ export async function until(check, { timeout = 10_000, what = "it" } = {}) {
     } catch (err) {
       last = err;
     }
-    if (Date.now() > end) throw new Error(`${what} never happened (last: ${last})`);
+    if (Date.now() > end) throw new Error(`${typeof what === "function" ? what() : what} never happened (last: ${last})`);
     await sleep(15);
   }
 }

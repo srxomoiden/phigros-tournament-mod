@@ -4,7 +4,9 @@ import { boot, sleep, until } from "./game.mjs";
 import { withServer } from "./server.mjs";
 
 const SPEED = 20;
-export const server = withServer(SPEED);
+// the server's clock goes slower: at the games' speed its 20 seconds to get in a song are one, and a machine that stands
+// still for it has the song counted as left and played again
+export const server = withServer(10);
 /** a match on its own phones, next to the others */
 export const match = (name, run) => test.concurrent(name, async () => {
   const games = [];
@@ -15,7 +17,7 @@ export const match = (name, run) => test.concurrent(name, async () => {
     return g;
   });
   games.forEach((g) => g.close());
-}, 40_000);
+}, 80_000);
 
 /** a tap on what may be gone by now */
 const tap = (g, label, nth) => {
@@ -27,9 +29,10 @@ const tap = (g, label, nth) => {
 };
 export const stateOf = (g) => g.lua(`return require("match").state`);
 export const shows = (g, text) => g.texts().includes(text);
-export const wait = (g, text) => until(() => shows(g, text), { what: `${text} on ${g.who}, with ${JSON.stringify(g.texts())}`, timeout: 3000 });
+const seen = (g) => JSON.stringify([g.scene, g.texts(), g.popup, g.toasts, g.errors, stateOf(g)?.phase]);
+export const wait = (g, text) => until(() => shows(g, text), { what: () => `${text} on ${g.who}, with ${seen(g)}`, timeout: 3000 });
 export async function press(g, label, nth) {
-  await until(() => g.tap(label, nth), { what: `a tap on ${label} on ${g.who}, with ${JSON.stringify(g.texts())}`, timeout: 3000 });
+  await until(() => g.tap(label, nth), { what: () => `a tap on ${label} on ${g.who}, with ${seen(g)}`, timeout: 3000 });
   await sleep(20);
 }
 
@@ -73,7 +76,7 @@ async function act(g, plays) {
 export async function playOut(phones, plays, also = async () => {}) {
   const start = Date.now();
   while (!phones.every((g) => stateOf(g)?.phase === "over" && g.scene !== "Level" && !g.song)) {
-    if (Date.now() - start > 15_000) throw new Error(`the match stopped at ${JSON.stringify(phones.map((g) => [g.scene, g.texts(), g.popup, g.errors, g.logs.slice(-8), stateOf(g)?.phase]))}`);
+    if (Date.now() - start > 35_000) throw new Error(`the match stopped at ${JSON.stringify(phones.map((g) => [g.scene, g.texts(), g.popup, g.errors, g.logs.slice(-8), stateOf(g)?.phase]))}`);
     for (const [i, g] of phones.entries()) await act(g, plays[i]);
     await also();
     await sleep(15);

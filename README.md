@@ -100,7 +100,7 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Bỏ hai bài của chương 8 khỏi lượt rút
   - [x] Nền kính mờ, viền phát sáng cho màn ban/pick
   - [x] Rà soát độc lập và sửa các lỗi tìm được
-  - [ ] Phát hành `v0.1.0-alpha.4`
+  - [x] Phát hành `v0.1.0-alpha.4`
   - [ ] Thử trên [điện thoại thật](docs/thu-nghiem.md)
 - [ ] Giải lớn
   - [x] Viết [brief](docs/brief.md) bằng tiếng Anh: luật 1v1, giải loại trực tiếp, ban tổ chức
