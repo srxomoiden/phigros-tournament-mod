@@ -56,6 +56,16 @@ describe("the pool", () => {
     expect(g.lua(`return require("pool").histogram()`)).toEqual({ 10: 4, 11: 5, 12: 5, 13: 5, 14: 2, 15: 2 });
   });
 
+  test("never draws the two songs chapter 8 swaps", async () => {
+    // its story may start another song in the place of these, which no phone would take for the match's
+    const song = (id, name) => ({ ...SONGS[0], id, name, charts: { IN: { constant: 15.8 } } });
+    const g = await play({ songs: [song("A.0", "microwav"), song("B.0", "Microwav."), song("C.0", "Cereris"), song("Cereris.Someone.0", "?"),
+      song("microwav.Someone.0", "?"), song("D.0", "Microwave Dreams"), song("CererisToo.0", "Cereris II")] });
+    expect(g.lua(`return require("pool").charts(158, 158)`).map((c) => c.id)).toEqual(["D.0", "CererisToo.0"]);
+    expect(g.lua(`return { require("pool").count(150, 160) }`)).toEqual([2, 2]);
+    expect(g.lua(`return require("pool").histogram()`)).toEqual({ 15: 2 });
+  });
+
   test("sees what was unlocked since, once back in a menu", async () => {
     const g = await play({ locked: ["Song.One.0 IN"] });
     expect(g.lua(`return (require("pool").count(100, 100))`)).toBe(0);
