@@ -14,8 +14,8 @@ Two players pick and ban charts drawn at random, play them at the same time, and
 tournament is a bracket of those matches that anyone can host for their own group: 50 players or more, by invitation, with
 the host choosing how it runs.
 
-**Not wanted for now:** public sign-ups, qualifiers, double elimination, groups, team matches, chart pools made by hand,
-fan charts, prizes.
+**Not wanted for now:** public sign-ups, qualifiers, double elimination, groups, chart pools made by hand. Team matches,
+fan charts and prizes are left out too **(proposal)**.
 
 ## 1. The match
 
@@ -83,7 +83,7 @@ Its tests play thousands of random matches.
 
 | Setting | Choices | Default |
 |---|---|---|
-| Name | text | "<host>'s tournament" |
+| Name | text | the host's name, then "tournament" |
 | Players | 4 to 128 **(proposal)** | 64 |
 | Range of constants | one **for each round**, so later rounds can be harder | the first round's range **(proposal)** |
 | Songs in a match | 3 or 5, **for each round** | 3, then 5 from the semifinals |
