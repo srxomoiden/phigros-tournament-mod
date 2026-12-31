@@ -96,9 +96,13 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Viết [bản nháp thiết kế](docs/superpowers/specs/2026-12-30-chuyen-dong-va-mau-design.md)
   - [ ] Nền động theo nền của game, chờ video mẫu
   - [ ] PV boss, chờ kết quả dò từ alpha.3 và cập nhật server
+- [ ] Giải lớn
+  - [x] Viết [brief](docs/brief.md) bằng tiếng Anh: luật 1v1, giải loại trực tiếp, ban tổ chức
+  - [ ] Duyệt brief
 
 ## Tài liệu
 
+- [Brief cho 1v1 và giải lớn](docs/brief.md) (tiếng Anh)
 - [Cài đặt server trên Cloudflare](docs/cai-dat-server.md)
 - [Thử trên máy thật](docs/thu-nghiem.md)
 - [Những điều được quyết trong lúc làm, và lỗi nhỏ để lại sau](docs/quyet-dinh.md)

@@ -60,3 +60,8 @@ Tìm thấy trong lượt rà soát độc lập, không làm hỏng trận đ�
 4. Server từ chối một yêu cầu sai thì mod lại báo "The 1v1 server can't be reached".
 5. Nếu cả hai máy đều mất hơn 20 giây để vào một bài thì trận cứ lặp giữa Ready và màn tải.
 6. Chưa giới hạn số phòng mỗi người tạo, nên ai biết địa chỉ server cũng có thể dùng hết hạn mức miễn phí trong ngày.
+
+Tìm thấy sau, khi đọc wiki của Rooms (chưa thấy trên máy thật):
+
+7. Cốt truyện chương 8 của game có thể đổi microwav và Cereris thành bài ẩn lúc vào chơi. Người đang ở đoạn đó mà bốc trúng một
+   trong hai bài thì mod coi là bài khác, và trận có thể kẹt ở màn Ready.
