@@ -127,11 +127,11 @@ function parts.cover(root, x, y, width, height, card, sharp)
   return ui.cover(root, "phigros-1v1-cover", at(x, y), { width, height }, card.id, card.level, sharp)
 end
 
--- a chart's level and constant, in the level's colour
+-- a chart's level and constant, in the level's colour. gives the label and its plate
 function parts.level(V, root, x, y, width, height, card, alpha)
   local size, colour = height * 0.6, C[card.level]
-  return V.plate(root, at(x, y), { width, height }, { colour[1], colour[2], colour[3], alpha or 1 }, size,
-    ("%s %s"):format(card.level, text.constant(card.constant)), { 1, 1, 1, alpha or 1 })
+  return moves.plate(V.text, root, { x, y, width, height }, { label = ("%s %s"):format(card.level, text.constant(card.constant)), size = size,
+    colour = { colour[1], colour[2], colour[3], alpha or 1 }, ink = { 1, 1, 1, alpha or 1 } })
 end
 
 -- the song being chosen or played: attempts count from 0 again in each room, turns in each match

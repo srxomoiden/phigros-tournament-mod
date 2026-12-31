@@ -127,6 +127,7 @@ export async function scene(name, { long, first, ...options } = {}) {
     g.tick(s.wait ?? 0);
     if (s.lua) g.lua(s.lua);
     g.tick(s.wait ?? 0);
+    if ("moves" in options && s.tap) g.tick(2); // a text is where it stays only once it's there
     for (const label of s.tap ?? []) g.tap(label);
     g.tick(0.1);
     return g;

@@ -5,7 +5,7 @@ local log, motion = require("log"), require("motion")
 local ui, UE, SLOPE = phigrospp.ui, CS.UnityEngine, CS.SettingItemsManager.InverseSlope
 local C = ui.colours
 
-local LAST = { open = 0.42, text = 0.34, light = 0.6, rays = 0.55, ring = 0.45, press = 0.31, lit = 0.36 } -- seconds
+local LAST = { open = 0.42, text = 0.34, light = 0.6, rays = 0.55, ring = 0.45, press = 0.31, lit = 0.36, around = 0.32 } -- seconds
 local UNSEEN = { 0, 0, 0, 0.01 } -- of what only cuts: a graphic wholly see-through isn't drawn, and cuts everything
 local AWAY = 6000 -- how far off the screen a piece waits, where its pictures load already
 local LETTERS = 40 -- a text longer than this comes in one piece
@@ -191,12 +191,19 @@ function moves.count(text, from, last, say, ease)
   motion.run(text, from, last, function(k, done) text.text = done and value or say(k) end, ease or motion.out3)
 end
 
+-- two groups, one in the other: the first turns what's in the second around a point, which has root's own places
+function moves.hinge(root, x, y)
+  local outer = ui.group(root, "phigros-1v1-hinge")
+  outer.anchoredPosition = at(x, y)
+  local inner = ui.group(outer, "phigros-1v1-inner")
+  inner.anchoredPosition = { -x, y - 1080 }
+  return outer, inner
+end
+
 -- pieces drawn around a point: scale(k) is how big they are on the way, they aren't there before
 function moves.pop(root, x, y, from, last, scale, draw)
   if over(from, last) then return draw(root) end
-  local outer = ui.group(root, "phigros-1v1-pop")
-  local inner = ui.group(outer, "phigros-1v1-inner")
-  inner.anchoredPosition = { -x, y - 1080 }
+  local outer, inner = moves.hinge(root, x, y)
   draw(inner)
   motion.run(outer, from, last, function(k, done)
     local size = done and 1 or scale(k)
@@ -211,6 +218,47 @@ function moves.drop(image, pos, colour, from, last, high)
   motion.run(image, from, last, function(k)
     image.transform.anchoredPosition, image.color = { pos[1], pos[2] + high * (1 - motion.back(k)) }, faded(colour, part(k, 0, 0.4))
   end)
+end
+
+-- pieces sliding into a band of the screen, from under it, or from over it with a way of -1
+function moves.lift(root, top, high, from, last, way, draw)
+  if over(from, last) then return draw(root) end
+  local low = 1080 - top - high
+  local strip = ui.rect(root, "phigros-1v1-strip", { -1000, low }, { 5000, high }, { 0, 0, 0, 0 }, { 0, 0 })
+  local mask = cutting(strip, "RectMask2D")
+  if not mask then
+    destroy(strip)
+    return draw(root)
+  end
+  local inner = ui.group(strip.transform, "phigros-1v1-inner")
+  draw(inner)
+  motion.run(strip, from, last, function(k, done)
+    local off = done and 0 or -way * high * (1 - k)
+    inner.anchoredPosition = { 1000 + lean(off), off - low } -- along the slant
+    if done then mask.enabled = false end
+  end, motion.out5)
+end
+
+-- a slanted window going from a place to another, over what draw(root) draws. after() runs once it's there
+function moves.slide(root, box, to, from, last, draw, after)
+  local x, y, width, height = table.unpack(box)
+  local shape = bar(root, "phigros-1v1-open", x, y, width, height, UNSEEN)
+  if over(from, last) or not cutting(shape, "Mask") then
+    destroy(shape)
+    return after()
+  end
+  local inner = ui.group(shape.transform, "phigros-1v1-inner")
+  draw(inner)
+  motion.run(shape, from, last, function(k, done)
+    if done then
+      destroy(shape)
+      return after()
+    end
+    local more = 60 * math.sin(k * math.pi)
+    local left = lerp(x, to, k) - more / 2
+    shape.transform.sizeDelta, shape.transform.anchoredPosition = { width + more, height }, at(left, y)
+    inner.anchoredPosition = { -left, y + height - 1080 }
+  end, motion.both)
 end
 
 -- what's only there for a moment ------------------------------------------------------------------------------------------
@@ -300,17 +348,72 @@ function moves.ring(root, box, from, o)
   end)
 end
 
+-- an edge drawn around a slanted piece both ways, from its bottom left to its top right. after() runs once it's whole
+function moves.around(root, box, from, colour, last, after)
+  last = last or LAST.around
+  if over(from, last) then return after() end
+  local x, y, width, height = table.unpack(box)
+  local thick, group = 7, ui.group(root, "phigros-1v1-around")
+  local low, side = 1080 - y - height, math.sqrt(height ^ 2 + lean(height) ^ 2)
+  local function upright(left) -- a side in a strip growing from its bottom
+    local start = left - lean(height)
+    local strip = ui.rect(group, "phigros-1v1-strip", { start, low }, { lean(height) + thick, 1 }, { 0, 0, 0, 0 }, { 0, 0 })
+    if not cutting(strip, "RectMask2D") then return nil end
+    ui.bar(strip.transform, "phigros-1v1-around", { lean(height), height }, { thick, height }, colour)
+    return function(k) strip.transform.sizeDelta = { lean(height) + thick, math.max(1, height * k) } end
+  end
+  local first = upright(x)
+  local second = first and upright(x + width - thick)
+  if not second then
+    destroy(group)
+    return after()
+  end
+  local top = bar(group, "phigros-1v1-around", x, y, 1, thick, colour)
+  local bottom = bar(group, "phigros-1v1-around", x - lean(height - thick), y + height - thick, 1, thick, colour)
+  motion.run(group, from, last, function(k, done)
+    if done then
+      destroy(group)
+      return after()
+    end
+    local far = k * (width + side)
+    first(part(far, 0, side))
+    top.transform.sizeDelta = { math.max(1, width * part(far, side, side + width)), thick }
+    bottom.transform.sizeDelta = { math.max(1, width * part(far, 0, width)), thick }
+    second(part(far, width, width + side))
+  end, motion.out3)
+end
+
+-- the two strokes of an x around a point, one after the other. icon is what they become
+function moves.cross(root, x, y, from, colour, icon)
+  if over(from, 0.26) then return end
+  local strokes = {}
+  for i, way in ipairs({ 1, -1 }) do
+    strokes[i] = ui.rect(root, "phigros-1v1-stroke", at(x - 37.5 * way, y - 37.5), { 0, 12.5 }, colour)
+    strokes[i].transform.localEulerAngles = { 0, 0, way > 0 and -45 or -135 }
+  end
+  icon.enabled = false
+  motion.run(strokes[1], from, 0.26, function(k, done)
+    for i, each in ipairs(strokes) do
+      each.transform.sizeDelta = { 106 * motion.out3(part(k * 0.26, 0.1 * i - 0.06, 0.1 * i + 0.06)), 12.5 }
+    end
+    if not done then return end
+    icon.enabled = true
+    for _, each in ipairs(strokes) do destroy(each) end
+  end)
+end
+
 -- buttons -----------------------------------------------------------------------------------------------------------------
 
--- a slanted plate with a label in its middle, look = { label =, size =, colour =, ink = }. gives the label
+-- a slanted plate with a label in its middle, look = { label =, size =, colour =, ink = }. gives the label and the plate
 function moves.plate(say, root, box, look)
   local x, y, width, height = table.unpack(box)
   local shape = bar(root, "phigros-1v1-plate", x, y, width, height, look.colour)
-  return say(shape.transform, { (width - lean(height)) / 2, height / 2 }, look.size, look.label, look.ink, 4, { 0.5, 0.5 })
+  return say(shape.transform, { (width - lean(height)) / 2, height / 2 }, look.size, look.label, look.ink, 4, { 0.5, 0.5 }), shape
 end
 
--- the edge of a button to press breathes, and a light crosses it now and then
-local function calls(root, box, colour, from)
+-- an edge breathing around a slanted piece, from a second on
+function moves.breathe(root, box, colour, from)
+  if motion.still() then return end
   local x, y, width, height = table.unpack(box)
   local four = sides(root, { x - 7, y - 6, width + 14, height + 12 }, 3, IDLE, faded(colour, 0))
   motion.loop(root, function(t)
@@ -318,6 +421,11 @@ local function calls(root, box, colour, from)
     if since < 0 then return end
     for _, each in ipairs(four) do each.color = faded(colour, 0.15 + 0.6 * (0.5 - 0.5 * math.cos(since * 4))) end
   end)
+end
+
+-- the edge of a button to press breathes, and a light crosses it now and then
+local function calls(root, box, colour, from)
+  moves.breathe(root, box, colour, from)
   local move = beam(root, box, IDLE, 0.55, 60)
   if move then motion.loop(root, function(t) move(t < from + 0.3 and 0 or math.min(1, (t - from - 0.3) % 2.4 / 0.8) % 1) end) end
 end
@@ -347,10 +455,7 @@ function moves.button(V, root, box, look, fn, m)
   end
   local x, y, width, height = table.unpack(box)
   local midx, midy = x + (width - lean(height)) / 2, y + height / 2
-  local outer = ui.group(root, "phigros-1v1-button")
-  outer.anchoredPosition = at(midx, midy)
-  local middle = ui.group(outer, "phigros-1v1-inner")
-  middle.anchoredPosition = { -midx, midy - 1080 }
+  local outer, middle = moves.hinge(root, midx, midy)
   moves.open(middle, box, { from = m.from, right = m.right }, function(inner)
     local off = m.off and not over(m.lit, LAST.lit) and ui.group(inner, "phigros-1v1-off")
     if off then moves.plate(V.text, off, box, m.off) end

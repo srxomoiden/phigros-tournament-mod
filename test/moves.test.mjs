@@ -186,14 +186,16 @@ describe("what's only there for a moment", () => {
 });
 
 /** a scene once it stopped moving, next to the same with less motion: some are said twice, to tell what they change */
-async function same(name, { width, long, seconds = 4 }) {
+const sorted = (pieces) => pieces.map((p) => JSON.stringify(p)).toSorted();
+async function same(name, { width, long, seconds = 4, anyOrder }) {
   const options = { width, long };
   const [g, h] = [await scene(name, options), await scene(name, { ...options, moves: false })];
   g.tick(seconds);
   h.tick(seconds);
   const [a, b] = [seen(g), seen(h)];
   expect(b.length).toBeGreaterThan(10);
-  expect(a).toEqual(b);
+  if (anyOrder) expect(sorted(a)).toEqual(sorted(b)); // pieces side by side may be drawn again one after the other
+  else expect(a).toEqual(b);
 }
 
 const WIDTHS = [1920, 2400].flatMap((width) => [false, true].map((long) => ({ width, long })));
@@ -282,6 +284,127 @@ describe("the waiting room", () => {
     expect(seen(g)).toEqual(seen(h));
     expect(g.texts()).toEqual(h.texts());
     expect(g.tap("Ready", 2)).toBe(true); // the first is what Kaito_Mochi is
+    g.forgive();
+  });
+});
+
+describe("the picks and bans", () => {
+  describe.each(WIDTHS)("on a screen of $width, long names: $long", (options) => {
+    test.each(["choosing", "theirs", "choosing5", "chosen5"])("end as they were: %s", (name) => same(name, { ...options, seconds: 4.5, anyOrder: true }));
+  });
+
+  const ids = SCENES.choosing5.state.cards;
+  const board = (turn, states, over = {}) => state("choosing", { left: 30_000, turn, ...over,
+    cards: ids.slice(0, 5).map((c, i) => ({ ...c, state: "open", by: undefined, ...states[i] })) });
+  const pick = (by) => ({ state: "pick", by }), ban = (by) => ({ state: "ban", by });
+  const heard = (g) => g.heard.map((s) => s.name).filter((n) => ["pick", "ban"].includes(n));
+  const enter = async (first = board(1, {})) => {
+    const g = await scene("choosing5", { first: true });
+    g.tell(first);
+    g.tick(3);
+    return g;
+  };
+  /** the same state on a phone that doesn't move */
+  const still = async (...states) => {
+    const h = keep(await made("choosing5"));
+    for (const each of states) h.tell(each);
+    return h;
+  };
+  const covers = (g) => g.scan().filter((p) => p.cover);
+
+  test("take a tap on a card from the first frame, then the button, once", async () => {
+    const g = await scene("choosing5", { first: true });
+    expect(g.touch(330, 600)).toBe(true);
+    g.tick(0.04);
+    expect(g.touch(1920 - 250, 106)).toBe(true);
+    expect(g.said).toEqual([{ t: "choose", turn: 1, card: 1 }]);
+  });
+
+  test("tell a pick, and leave the other cards alone", async () => {
+    const g = await enter();
+    const others = () => covers(g).filter((p) => p.cover !== ids[1].id);
+    const before = others();
+    g.tell(board(2, { 1: pick(1) }));
+    expect(g.scan().some((p) => p.name === "phigros-1v1-ray")).toBe(true);
+    expect(others()).toEqual(before);
+    expect(heard(g)).toEqual(["pick"]);
+    g.tick(2);
+    expect(heard(g)).toEqual(["pick"]);
+    expect(seen(g).filter((p) => p.clips.length < 2 || p.cover).length).toBeGreaterThan(10);
+  });
+
+  test.each([["pick", pick(2)], ["ban", ban(2)]])("end a %s as it was", async (name, how) => {
+    const g = await enter(), next = board(2, { 1: how }, { left: 25_000 });
+    g.tell(next);
+    g.tick(2.5);
+    const h = await still(board(1, {}), next);
+    h.tick(2.5);
+    expect(sorted(seen(g))).toEqual(sorted(seen(h)));
+    expect(heard(g)).toEqual([name]);
+  });
+
+  test("tell the last ban, then the song that's left", async () => {
+    const taken = { 0: pick(1), 1: pick(2), 2: ban(2) };
+    const g = await enter(board(4, taken));
+    g.tell(state("ready", { left: 60_000, turn: 5, rounds: SCENES.first.state.rounds, cards: board(5, { ...taken, 3: ban(1), 4: { state: "decider" } }).cards }));
+    expect(heard(g)).toEqual(["ban"]);
+    g.tick(0.5);
+    expect(heard(g)).toEqual(["ban"]);
+    g.tick(0.4);
+    expect(heard(g)).toEqual(["ban", "pick"]);
+    expect(g.texts().filter((t) => t === "Decider")).toHaveLength(2);
+  });
+
+  test("are heard over their last 5 seconds, once each", async () => {
+    const g = await enter();
+    g.tell(board(1, {}, { left: 6_500 }));
+    for (let i = 0; i < 8; i++) {
+      g.tick(1);
+      g.lua(`require("screens").refresh()`);
+    }
+    expect(g.heard.filter((s) => s.name === "last")).toHaveLength(5);
+  });
+
+  test("show what came last when two came at once", async () => {
+    const g = await enter(), last = board(3, { 1: pick(1), 2: pick(2) }, { left: 25_000 });
+    g.tell(board(2, { 1: pick(1) }), 0);
+    g.tell(last);
+    g.tick(2.5);
+    const h = await still(board(1, {}), last);
+    h.tick(2.5);
+    expect(sorted(seen(g))).toEqual(sorted(seen(h)));
+  });
+
+  test("wait for the cards to open before telling a pick", async () => {
+    const g = await scene("waiting");
+    g.tick(2);
+    g.tell(board(1, {}));
+    g.tell(board(2, { 1: pick(1) }));
+    expect(heard(g)).toEqual([]);
+    g.tick(2);
+    expect(heard(g)).toEqual(["pick"]);
+  });
+
+  test("make nothing while nothing happens", async () => {
+    const g = await enter();
+    g.touch(330, 600);
+    g.tick(1);
+    const before = g.made;
+    g.tick(3);
+    expect(g.made).toBe(before);
+  });
+
+  test.each(["RectMask2D", "Mask", "CanvasGroup"])("can be used on a phone without %s", async (gone) => {
+    const g = await scene("choosing5", { gone });
+    g.tell(board(1, {}));
+    g.tick(2);
+    expect(g.touch(330, 600)).toBe(true);
+    g.tick(0.5);
+    expect(g.touch(1920 - 250, 106)).toBe(true);
+    g.tell(board(2, { 0: pick(1) }));
+    g.tell(board(3, { 0: pick(1), 1: ban(2) }));
+    g.tick(2);
+    expect(g.texts()).toContain("Kaito_Mochi is banning");
     g.forgive();
   });
 });
