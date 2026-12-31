@@ -79,7 +79,7 @@ const LAND = FLIPS.at(-1), FLY = LAND + 0.62, BOARD = FLY + 0.1, START = FLY + 0
 const TURN = [ // whose, what, which card, when it's tapped, when it's done
   { by: "me", kind: "Pick", card: 1, chosen: START + 1.5, done: START + 2.5 }, { by: "them", kind: "Pick", card: 2, done: START + 4.7 },
   { by: "them", kind: "Ban", card: 3, done: START + 8.3 }, { by: "me", kind: "Ban", card: 0, chosen: START + 9.9, done: START + 10.9 }];
-const SET = TURN[3].done + 0.75, AFTER = SET + 3.1, TOTAL = AFTER + 3.6;
+const SET = TURN[3].done + 0.75, AFTER = SET + 3.1, LOSS = AFTER + 9.2, TOTAL = LOSS + 5.4, CUT = 2.4; // the loser's phone is shown from CUT on
 const begins = (n) => (n === 0 ? START : TURN[n - 1].done + 0.12);
 
 const black = () => { c.fillStyle = "#050607"; c.fillRect(0, 0, W, H); };
@@ -206,16 +206,83 @@ function board(t) {
   go(t, "Continue", { from: SET + 0.35 });
 }
 
+// the end of a match ------------------------------------------------------------------------------------------------------
+// the two totals race song by song, then who won is told, and everything flies to alpha.3's result screen
+const PLAYED = [["Paper Lanterns", "IN 15.4", "lantern", "me", 99.10, 99.62], ["Red Shift Parade", "AT 16.6", "shift", "them", 99.54, 98.85], ["Violet Engine", "AT 16.9", "violet", null, 99.12, 99.20]];
+const COUNT = [[1.05, 0.5], [1.8, 0.5], [2.55, 1.05]], TOLD = 3.95, GOHOME = TOLD + 1.05, HOME = GOHOME + 0.5; // when each song is counted and for how long
+function total(u, who, winner) { // so far, of who's
+  const col = (who === winner) ? 4 : 5; return PLAYED.reduce((sum, p, i) => sum + p[col] * (i === 2 ? out5 : out)(seg(u, COUNT[i][0], COUNT[i][0] + COUNT[i][1])), 0);
+}
+function ending(u, winner, calm) {
+  const loser = winner === "me" ? "them" : "me", home = both(seg(u, GOHOME, HOME)), told = out5(seg(u, TOLD, TOLD + (calm ? 0.6 : 0.3))), name = NAMES[winner][0];
+  black();
+  // gold and white shards thrown up by the winner, only on the winner's own phone
+  if (!calm) for (let i = 0; i < 46; i++) { const life = 1.2 + rand(i + 7) * 0.9, k = seg(u, TOLD + rand(i) * 0.12, TOLD + life); if (k <= 0 || k >= 1) continue;
+    const s = u - TOLD, side = i % 2 ? 1 : -1, x = 1200 + side * (560 + rand(i + 20) * 240) + side * (260 + rand(i + 40) * 760) * out(k), y = 520 - (150 + rand(i + 60) * 560) * out(seg(k, 0, 0.55)) + 420 * inn(k) + Math.sin(s * 3 + i) * 10, h = 10 + rand(i + 80) * 26; B(x, y, (18 + rand(i + 90) * 60) * Math.abs(Math.cos(s * (2 + rand(i) * 4) + i)) + 4, h, i % 3 ? GOLD : WHITE, 0.95 * (1 - k * k)); }
+  // two lights crossing the screen as it's told
+  if (!calm) for (const [late, y, h, way] of [[0, 398, 10, 1], [0.05, 800, 10, -1]]) { const k = out(seg(u, TOLD + late, TOLD + late + 0.55)); if (k > 0 && k < 1) B(way > 0 ? lerp(-1500, 2500, k) : lerp(2500, -1500, k), y, 1400, h, GOLD, 0.9 * (1 - k)); }
+
+  // the title, and which song is being counted. its name becomes the winner's
+  const size = 130;
+  if (u < TOLD + 0.2) { const g = seg(u, TOLD - 0.12, TOLD + 0.06); alpha(1 - g, () => shift(0, 60 * g, () => { const w = widthOf("Total accuracy", 104); letters("Total accuracy", 1200 - w / 2, 190, 104, u, 0.42, { step: 0.02 }); })); }
+  const line1 = out5(seg(u, 0.6, 1.0)) * (1 - out(seg(u, GOHOME - 0.05, GOHOME + 0.25))); B(1200 - 560 * line1, 282, 1120 * line1, 6, u > TOLD && !calm ? mix(WHITE, GOLD, told) : WHITE, 0.6 + 0.3 * told);
+  if (u < TOLD + 0.4) roll([...PLAYED.map((p, i) => [COUNT[i][0] - 0.12, `${i + 1}   ${p[0]}`, i === 2 ? GOLD : WHITE, i === 2 ? 1 : 0.7]), [TOLD - 0.02, ""]], 1200, 344, 44, u, 1);
+  if (u >= TOLD) {
+    const w1 = widthOf(name, size), all = w1 + widthOf(" wins", size), kick = calm ? 1 : lerp(1.25, 1, out5(seg(u, TOLD, TOLD + 0.45))), s = lerp(size * kick, 84, home), x = lerp(1200 - (all * kick) / 2, 470, home), y = lerp(196, 246, home);
+    letters(name, x, y, s, u, TOLD + 0.02, { step: calm ? 0.03 : 0.012 }); alpha(1 - seg(home, 0, 0.35), () => letters(" wins", x + widthOf(name, s), y, s, u, TOLD + 0.02 + name.length * (calm ? 0.03 : 0.012), { step: calm ? 0.03 : 0.012 }));
+  }
+
+  // the two totals. a pale plate goes to who leads after each song, the white one only to the winner
+  [winner, loser].sort((a) => (a === "me" ? -1 : 1)).forEach((who, i) => {
+    const last = who === winner ? 0 : 1, k = lerp(1.25, 1, home), from = 0.55 + i * 0.09, shown = out5(seg(u, from, from + 0.45)); if (shown <= 0) return;
+    const y0 = 440 + i * 176, x0 = 1200 - 625 + 20 - i * 47, x = lerp(x0, 108 - last * 34, home), y = lerp(y0, 480 + last * 132, home), w = 1000 * k, h = 120 * k, mine = total(u, who, winner), theirs = total(u, who === winner ? loser : winner, winner);
+    const kick = who === winner && !calm ? 1 + 0.05 * Math.sin(seg(u, TOLD, TOLD + 0.35) * 3.14) : 1;
+    let leads = 0; COUNT.slice(0, 2).forEach(([a, b], n) => { const e = a + b, col = who === winner ? 4 : 5, sum = PLAYED.slice(0, n + 1).reduce((v, p) => v + p[col] - p[9 - col], 0), next = n ? TOLD : COUNT[1][0] + COUNT[1][1]; const on = out5(seg(u, e - 0.05, e + 0.25)) * (1 - seg(u, next - 0.05, next + 0.15)); if (sum > 0) leads = Math.max(leads, on); });
+    const plain = (ink, a, gold) => { face(who, x + 18 * k, y + h / 2, 76 * k); T(NAMES[who][0], x + 116 * k, y + h / 2, 42 * k, ink); T(digits(mine), x + (712 + 240) * k, y + h / 2, 68 * k, ink, a, 2); };
+    at(x + w / 2, H - y - h / 2, kick, () => opened(x, y, w, h, shown, () => {
+      B(x, y, w, h, WHITE, 0.07); plain(WHITE, 0.85); if (leads > 0) { B(x, y, w * leads, h, WHITE, 0.13); B(x, y, 10 * k, h, WHITE, 0.9 * leads); }
+      if (who === winner && told > 0) within(x, y, w * told, h, () => { B(x, y, w, h, WHITE); plain(BLACK, 1); if (told < 1) B(x + w * told - 14, y, 14, h, calm ? [190, 190, 190] : GOLD); });
+      if (who === winner && !calm) { light(x, y, w, h, seg(u, TOLD + 0.2, TOLD + 0.8), 0.5, 160); }
+    }));
+    COUNT.forEach(([a, b], n) => { const g = out5(seg(u, a - 0.05, a + 0.2)), gone = both(seg(u, a + b - 0.1, a + b + 0.15)); if (g > 0 && gone < 1) alpha(g * (1 - gone), () => T(`+${digits(PLAYED[n][who === winner ? 4 : 5])}`, x + w + 34 - 70 * gone + 40 * (1 - g), y + h / 2, 46, n === 2 ? GOLD : WHITE)); }); // the song's own, going into the total
+    if (who === winner && !calm) { rays(x, y, w, h, seg(u, TOLD, TOLD + 0.7), GOLD, 17, 8, 420); around(x - 8, y - 8, w + 16, h + 16, out(seg(u, TOLD, TOLD + 0.4)) * (1 - seg(u, TOLD + 0.55, TOLD + 0.8)) , GOLD, 5); }
+  });
+  if (u < GOHOME) return;
+
+  // who won, as alpha.3 has it
+  const f = GOHOME + 0.12, open1 = open(136, 110, 290, 300, DARK, 1, u, f, { last: 0.5 }); opened(136, 110, 290, 300, open1, () => cover(winner === "me" ? "a" : "b", 136, H - 410, 290, 300, { zoom: lerp(1.4, 1.02, out(seg(u, f, f + 1))) }));
+  if (!calm) light(136, 110, 290, 300, seg(u, f + 0.5, f + 1.1), 0.6, 110);
+  const cr = seg(u, HOME + 0.05, HOME + 0.4); if (cr > 0) at(520, H - 160, lerp(1.7, 1, back(cr)), () => icon("crown", 490, H - 160 - 30 + 70 * (1 - back(cr)), 60, GOLD, seg(cr, 0, 0.3)), lerp(-0.35, 0, back(cr)));
+  if (!calm) { const q = seg(u, HOME + 0.3, HOME + 0.75); if (q > 0 && q < 1) for (let i = 0; i < 7; i++) { const a = Math.PI + (Math.PI * (i + 0.5)) / 7, r = 46 + 60 * out(q); c.save(); c.strokeStyle = rgb(GOLD, 1 - q); c.lineWidth = 4; c.beginPath(); c.moveTo(520 + Math.cos(a) * r, 160 + Math.sin(a) * r); c.lineTo(520 + Math.cos(a) * (r + 18 * (1 - q)), 160 + Math.sin(a) * (r + 18 * (1 - q))); c.stroke(); c.restore(); } }
+  if (u > HOME - 0.05) roll([[HOME - 0.05, `wins by ${digits(0.09 * out(seg(u, HOME, HOME + 0.6)))}`]], 452, 336, 44, u);
+  // the songs, one after another
+  PLAYED.forEach(([title, lv, art, by, a, b], i) => {
+    const x = 1250 - lean(158 * i), y = 230 + 158 * i, from = GOHOME + 0.18 + i * 0.1, k = out5(seg(u, from, from + 0.5)), mine = winner === "me" ? [a, b] : [b, a]; open(x, y, 1080, 138, WHITE, 0.07, u, from, { last: 0.5, right: true });
+    opened(x, y, 1080, 138, k, () => {
+      cover(art, x, H - y - 138, 180, 138, { zoom: lerp(1.5, 1.05, out(seg(u, from, from + 0.9))) }); const left = x + 186; letters(title, left, y + 43, 36, u, from + 0.2, { step: 0.01 });
+      const tag = from + 0.3, o = out5(seg(u, tag, tag + 0.3)); opened(left - 2, y + 81, 108, 40, o, () => { B(left - 2, y + 81, 108, 40, lv.startsWith("AT") ? [74, 74, 82] : [196, 59, 51]); T(lv, left - 2 + 49, y + 101, 24, WHITE, 1, 1); });
+      if (by) { alpha(o, () => face(by, left + 116, y + 101, 38)); roll([[tag + 0.05, "Pick", WHITE, 0.5]], left + 164, y + 101, 26, u); } else roll([[tag + 0.05, "Decider", GOLD]], left + 116, y + 101, 26, u);
+      mine.forEach((v, n) => { if (u > from + 0.25) roll([[from + 0.25 + n * 0.06, digits(v * out5(seg(u, from + 0.25, from + 0.8))), WHITE, v < mine[1 - n] ? 0.5 : 1]], x + [860, 1030][n], y + 69, 36, u, 2); });
+    }, true);
+  });
+  ["me", "them"].forEach((who, i) => { const k = back(seg(u, HOME + 0.1 + i * 0.07, HOME + 0.4 + i * 0.07)); if (u > HOME + 0.1 + i * 0.07) at(1250 + [860, 1030][i] - 72, H - 190, k || 0.001, () => face(who, 1250 + [860, 1030][i] - 96, 190, 48)); });
+  // the foot
+  roll([[HOME + 0.1, "3 songs, constant 15.0 - 16.9", WHITE, 0.8]], 80, 942, 30, u);
+  [[W - 590, 270, "refresh-cw", "Rematch"], [W - 310, 360, "arrow-left", "Back to 1v1"]].forEach(([x, w, sign, label], i) => { const from = HOME + 0.05 + (1 - i) * 0.09, k = open(x, 870, w, 144, WHITE, 1, u, from, { right: true }), mid = x + (w - lean(144)) / 2; opened(x, 870, w, 144, k, () => { alpha(seg(u, from + 0.15, from + 0.35), () => icon(sign, mid - 30, H - 924 - 30, 60, BLACK)); roll([[from + 0.2, label, BLACK]], mid, 976, 26, u, 1); if (!calm) light(x, 870, w, 144, seg(u, from + 0.5, from + 1.1), 0, 0); }, true); });
+}
+
 const finger = (t) => { const press = (x, y, when) => tap(t, x, H - y, when); press(W - 250, 974, MINE); TURN.forEach((u) => { if (u.chosen) { press(218 + u.card * 428 + 120, 440, u.chosen); press(W - 250, 974, u.done - 0.06); } }); };
 const CAPTIONS = [[0, "Phòng chờ", "khung mở ra theo cạnh nghiêng, chữ trồi lên từng dòng, số chạy tới giá trị thật"], [SWEEP, "Mở màn", "ba vệt trắng quét qua, tên màn hiện lớn, tung đồng xu chạy qua lại giữa hai người"],
   [FLY + 0.2, "Vào ban/pick", "tên hai người bay về chỗ, bài mở ra lần lượt, đồng hồ đầy dần"], [TURN[0].chosen - 0.3, "Chọn", "viền chạy quanh bài, màu chảy vào nút, nhãn Pick rơi xuống, ô trắng trượt sang lượt sau"],
-  [begins(1) + 0.4, "Lượt đối thủ", "chữ cũ trồi lên, chữ mới thay vào, ba vạch chạy khi họ đang nghĩ"], [begins(2) + 0.4, "Sắp hết giờ", "5 giây cuối đồng hồ và thanh giờ đập đỏ (đoạn này tua nhanh)"], [TURN[2].done - 0.1, "Cấm", "dấu X vẽ từng nét, bài rung rồi tối đi, nhãn Ban rơi xuống"], [SET - 0.1, "Bài quyết định", "viền vàng chạy quanh, vệt sáng quét qua"], [AFTER, "Màn kết quả", "giữ nguyên alpha.3, chỉ thêm tiếng khi thắng"]];
-/** what's heard: [second, sound] */
-const HEARD = [[THEIRS, "ready"], [MINE, "ready"], ...FLIPS.slice(0, -1).map((f) => [f, "tick"]), [LAND, "ready"], [TURN[0].done, "pick"], [TURN[1].done, "pick"], ...[5, 4, 3].map((s) => [begins(2) + 1.1 + (5 - s), "tick"]), [TURN[2].done, "ban"], [TURN[3].done, "ban"], [SET, "pick"], [AFTER + 0.35, "win"]];
+  [begins(1) + 0.4, "Lượt đối thủ", "chữ cũ trồi lên, chữ mới thay vào, ba vạch chạy khi họ đang nghĩ"], [begins(2) + 0.4, "Sắp hết giờ", "5 giây cuối đồng hồ và thanh giờ đập đỏ (đoạn này tua nhanh)"], [TURN[2].done - 0.1, "Cấm", "dấu X vẽ từng nét, bài rung rồi tối đi, nhãn Ban rơi xuống"], [SET - 0.1, "Bài quyết định", "viền vàng chạy quanh, vệt sáng quét qua"], [AFTER, "Cộng điểm", "Acc từng bài chảy vào tổng, ai đang dẫn thì hàng sáng hơn (3 bài đánh xong mới tới màn này)"], [AFTER + TOLD - 0.1, "Chiến thắng", "ô trắng lấp đầy người thắng, mảnh vàng bắn lên"], [AFTER + GOHOME + 0.1, "Về màn kết quả", "đúng bố cục alpha.3: vương miện rơi xuống, từng bài mở ra"], [LOSS, "Máy của người thua", "cùng trình tự nhưng lặng hơn, không bắn mảnh vàng"]];
+/** what's heard: [second, sound, how loud] */
+const counting = (from, ...songs) => songs.flatMap((n) => Array.from({ length: n === 2 ? 9 : 6 }, (_, i) => [from + COUNT[n][0] + COUNT[n][1] * (i / (n === 2 ? 9 : 6)) ** 1.5, "tick", 0.7]));
+const HEARD = [[THEIRS, "ready"], [MINE, "ready"], [SWEEP - 0.05, "sweep"], ...FLIPS.slice(0, -1).map((f) => [f, "tick"]), [LAND, "ready"], [TURN[0].done, "pick"], [TURN[1].done, "pick"], ...[5, 4, 3].map((s) => [begins(2) + 1.1 + (5 - s), "last"]), [TURN[2].done, "ban"], [TURN[3].done, "ban"], [SET, "pick", 0.8],
+  [AFTER - 0.05, "sweep"], ...counting(AFTER, 0, 1, 2), [AFTER + TOLD - 1.45, "rise"], [AFTER + TOLD, "win"], [LOSS - CUT + TOLD, "lose"]];
 function film(t) {
   black(); const cover1 = SWEEP + 0.36;
-  if (t < cover1) room(t); else if (t < FLY + 0.45) { if (t >= BOARD) board(t); way(t); } else if (t < AFTER) board(t); else if (globalThis.RESULT) c.drawImage(RESULT, 0, 0, W, H);
-  sweep(t, SWEEP); finger(t); if (t > AFTER - 0.12) { const k = seg(t, AFTER - 0.12, AFTER + 0.25); if (k < 1) { c.fillStyle = `rgba(0,0,0,${1 - Math.abs(k * 2 - 1)})`; c.fillRect(0, 0, W, H); } }
+  if (t < cover1) room(t); else if (t < FLY + 0.45) { if (t >= BOARD) board(t); way(t); } else if (t < AFTER) board(t); else if (t < LOSS) { if (t < AFTER + 0.36) board(t); else ending(t - AFTER, "me"); } else ending(t - LOSS + CUT, "them", true);
+  sweep(t, SWEEP); sweep(t, AFTER); finger(t); if (t > LOSS - 0.2) { const k = seg(t, LOSS - 0.2, LOSS + 0.2); if (k < 1) { c.fillStyle = `rgba(0,0,0,${1 - Math.abs(k * 2 - 1)})`; c.fillRect(0, 0, W, H); } }
   c.fillStyle = "#10141c"; c.fillRect(0, H, W, CAP); c.fillStyle = rgb(GOLD); c.fillRect(0, H, 10, CAP);
   const [, name, note] = CAPTIONS.findLast((l) => t >= l[0]), w = text(name, 40, -CAP / 2, 38, GOLD); text(note, 64 + w, -CAP / 2, 32, WHITE, 0.85);
 }

@@ -1,6 +1,5 @@
 // draws the moves of scenes.js, or of another file given last, with ffmpeg for a film:
 //   node film.mjs still <second,second> <out prefix> [scenes]   |   node film.mjs film <out.mp4> <fps> [scenes]
-// RESULT=<a picture of the mod's result screen> shows it at the end of alpha4.js
 import fs from "node:fs";
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
@@ -9,7 +8,7 @@ import os from "node:os";
 const PHIGROSPP = process.env.PHIGROSPP ?? "/home/user/ggmolly/phigrosplusplus/phigrospp"; // a clone of its repository
 const { chromium } = createRequire(import.meta.url)("playwright"); const dir = import.meta.dirname, [mode, a, b, scenes = "scenes.js"] = process.argv.slice(2);
 
-const server = http.createServer((q, r) => { const f = q.url === "/saira.ttf" ? `${PHIGROSPP}/saira.ttf` : q.url === "/result.png" ? process.env.RESULT ?? "" : dir + decodeURI(q.url.split("?")[0]); if (!fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { "content-type": f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : "application/octet-stream" }).end(fs.readFileSync(f)); }).listen(0);
+const server = http.createServer((q, r) => { const f = q.url === "/saira.ttf" ? `${PHIGROSPP}/saira.ttf` : dir + decodeURI(q.url.split("?")[0]); if (!fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { "content-type": f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : "application/octet-stream" }).end(fs.readFileSync(f)); }).listen(0);
 const icons = {};
 for (const [, x, y, svg] of fs.readFileSync(`${PHIGROSPP}/lua/icons.lua`, "utf8").matchAll(/(?:\["([\w-]+)"\]|(\w+)) = \[\[([^]*?)\]\]/g)) icons[x ?? y] = svg;
 const browser = await chromium.launch();
@@ -18,7 +17,6 @@ async function open(wide = 1600) {
   await p.goto(`http://localhost:${server.address().port}/page.html?${scenes}`);
   await p.evaluate(async ([wide, icons]) => {
     const f = new FontFace("Game", "url(saira.ttf)"); document.fonts.add(await f.load());
-    const result = new Image(); result.src = "result.png"; await result.decode().then(() => { globalThis.RESULT = result; }, () => {});
     globalThis.ICONS = icons; P = PALETTES.soft; const k = document.getElementById("k"); k.width = wide; k.height = Math.round(((H + CAP) * wide) / W / 2) * 2; c = k.getContext("2d"); c.scale(wide / W, wide / W); pictures();
     globalThis.shot = (t, fn) => { c.save(); (fn ?? film)(t); c.restore(); return k.toDataURL("image/jpeg", 0.9).slice(23); };
   }, [wide, icons]);

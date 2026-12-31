@@ -92,8 +92,8 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Phát hành `v0.1.0-alpha.3`
   - [ ] Thử trên điện thoại thật
 - [ ] Bản alpha.4, bản cuối trước khi bàn giao: giữ thiết kế alpha.3, thêm chuyển động và âm thanh
-  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md) cho phòng chờ, đoạn mở màn và ban/pick, kèm âm thanh
-  - [ ] Duyệt bản xem trước
+  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md) cho phòng chờ, đoạn mở màn, ban/pick và màn kết quả
+  - [ ] Duyệt bản xem trước, chọn một trong hai bộ âm thanh
   - [ ] Viết và duyệt tài liệu thiết kế
   - [ ] Lập trình và kiểm thử, có cài đặt giảm chuyển động
   - [ ] Bỏ hai bài của chương 8 khỏi lượt rút

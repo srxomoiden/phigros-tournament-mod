@@ -190,10 +190,10 @@ An outside mod can't do this alone: the sandbox gives it no way to send through 
 
 Coming in this repository's last release, `alpha.4`:
 
-1. Motion for the texts and widgets of the waiting room and the picks and bans, in the same design and colours, with a Reduce
-   motion setting. [Drawings](giao-dien/chuyen-dong/README.md).
+1. Motion for the texts and widgets of the waiting room, the picks and bans, and the result, in the same design and colours,
+   with a Reduce motion setting. [Drawings](giao-dien/chuyen-dong/README.md).
 2. An animated background for the picks and bans.
-3. Sounds for pick, ban, Ready and win, made for the mod.
+3. Sounds for pick, ban, Ready, win and a few more, layered from public domain (CC0) recordings.
 4. Chapter 8's two songs left out of the draw (below).
 
 Left for you, if you want it:
