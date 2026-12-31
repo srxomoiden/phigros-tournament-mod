@@ -127,7 +127,7 @@ end
 
 local G = { clock = 0, scene = "", entered = 0, events = {}, timers = {}, errors = {}, logs = {}, toasts = {}, popups = {},
   asked = {}, played = {}, shared = {}, settings = {}, buttons = {}, shortcuts = {}, sockets = {}, requests = {},
-  canvases = {}, made = 0, spinning = 0, pausing = true, fields = {}, coroutines = 0, sounds = {}, decoded = {} }
+  canvases = {}, made = 0, spinning = 0, pausing = true, fields = {}, coroutines = 0, sounds = {}, decoded = {}, heard = {} }
 
 local function fault(err)
   err = tostring(err) .. "\n" .. debug.traceback("", 2)
@@ -168,7 +168,7 @@ end
 -- an object is a table, `raw` below, which a mod holds by three faces like Unity's: its transform (where it is, what's
 -- under it), its component (what it draws) and its GameObject
 local Face = { __metatable = false }
-local PARTS = { transform = "anchoredPosition sizeDelta localScale rect parent SetAsLastSibling GetComponent name",
+local PARTS = { transform = "anchoredPosition sizeDelta localScale localEulerAngles rect parent SetAsLastSibling GetComponent name",
   gameObject = "SetActive AddComponent GetComponent activeInHierarchy name", component = "" }
 for which, list in pairs(PARTS) do
   PARTS[which] = {}
@@ -181,7 +181,11 @@ local function face(raw, which)
   return raw.faces[which]
 end
 
-local function object(value) return type(value) == "table" and debug.getmetatable(value) == Face end
+local Added -- the same for what a piece was given besides
+local function object(value)
+  local meta = type(value) == "table" and debug.getmetatable(value)
+  return meta and (meta == Face or meta == Added)
+end
 
 -- what a piece is put in: the transform of an object alive
 local function under(t, name)
@@ -194,7 +198,7 @@ end
 
 local function node(kind, name, parent, pos, size, pivot)
   local raw = { kind = kind, name = name, parent = parent, pos = pos or { 0, 0 }, size = size or { 0, 0 },
-    pivot = pivot or { 0, 0 }, children = {}, props = {}, faces = {}, alive = true }
+    pivot = pivot or { 0, 0 }, children = {}, props = {}, faces = {}, added = {}, scale = { 1, 1 }, turn = 0, alive = true }
   if kind ~= "clip" and kind ~= "sound" then G.made = G.made + 1 end -- only what's drawn
   if parent then parent.children[#parent.children + 1] = raw end
   return raw
@@ -215,6 +219,17 @@ local function part(t, key)
 end
 
 local LOUD = {} -- the methods of an AudioSource, below
+-- what a piece can be given besides what it draws, with what each has: a shape cutting what's under it, or a group's light
+local ADDED = { Mask = { enabled = true, showMaskGraphic = true }, RectMask2D = { enabled = true }, CanvasGroup = { alpha = 1, blocksRaycasts = true } }
+Added = { __metatable = false, __index = function(t, key)
+  local value = rawget(t, "has")[key]
+  if value == nil then error(("the fake game has no %s on a %s"):format(tostring(key), rawget(t, "class")), 2) end
+  return value
+end, __newindex = function(t, key, value)
+  if type(rawget(t, "has")[key]) ~= type(value) then error(("a %s's %s isn't a %s"):format(rawget(t, "class"), tostring(key), type(value)), 2) end
+  if not rawget(t, "raw").alive then error("its piece was destroyed", 2) end
+  rawget(t, "has")[key] = value
+end }
 
 local METHODS = {
   GetComponent = function(t, class)
@@ -226,8 +241,13 @@ local METHODS = {
   AddComponent = function(t, class)
     local raw = part(t, "AddComponent")
     if class == "AudioSource" then return face(LOUD.new(raw.name, raw), "component") end
-    if class ~= "Mask" then error("the fake game adds no " .. tostring(class), 2) end
-    raw.masks = true
+    if not ADDED[class] then error("the fake game adds no " .. tostring(class), 2) end
+    if raw.added[class] then error(("%s has a %s already"):format(raw.name, class), 2) end
+    if class == "Mask" and raw.kind == "group" then error("a Mask cuts to a graphic, a group has none", 2) end
+    local has = {}
+    for key, value in pairs(ADDED[class]) do has[key] = value end
+    raw.added[class] = setmetatable({ raw = raw, class = class, has = has }, Added)
+    return raw.added[class]
   end,
   SetAsLastSibling = function(t)
     local raw = part(t, "SetAsLastSibling")
@@ -253,6 +273,11 @@ function LOUD.Play(t)
   if not raw.props.clip then error("nothing to play", 2) end
   raw.began, raw.length = G.clock, rawget(raw.props.clip, "raw").length
 end
+function LOUD.PlayOneShot(t, clip, loud)
+  part(t, "PlayOneShot")
+  if not object(clip) or rawget(clip, "raw").kind ~= "clip" then error("not a clip", 2) end
+  G.heard[#G.heard + 1] = { name = rawget(clip, "raw").name, loud = loud or 1, at = G.clock }
+end
 function LOUD.Stop(t) part(t, "Stop").began = nil end
 function LOUD.isPlaying(raw) return raw.began ~= nil and G.clock - raw.began < raw.length end
 function LOUD.time(raw) return LOUD.isPlaying(raw) and options.sound ~= "stuck" and G.clock - raw.began or 0 end
@@ -260,7 +285,7 @@ function LOUD.time(raw) return LOUD.isPlaying(raw) and options.sound ~= "stuck" 
 function Face.__index(t, key)
   local raw, which = part(t, key)
   if raw.kind == "sound" and which == "component" then
-    if key == "Play" or key == "Stop" then return LOUD[key] end
+    if key == "Play" or key == "Stop" or key == "PlayOneShot" then return LOUD[key] end
     if key == "isPlaying" or key == "time" then return LOUD[key](raw) end
   end
   if raw.kind == "clip" and key == "SetData" then
@@ -273,7 +298,8 @@ function Face.__index(t, key)
   if key == "parent" then return face(raw.parent, "transform") end
   if key == "anchoredPosition" then return vector(raw.pos) end
   if key == "sizeDelta" then return vector(raw.size) end
-  if key == "localScale" then return vector({ raw.scale or 1, raw.scale or 1 }) end
+  if key == "localScale" then return vector(raw.scale) end
+  if key == "localEulerAngles" then return { x = 0, y = 0, z = raw.turn } end
   if key == "rect" then return { m_Width = raw.size[1], m_Height = raw.size[2], m_XMin = 0, m_YMin = 0 } end
   if which == "component" then
     if key == "preferredWidth" then return host.measure(raw.props.text or "", raw.props.fontSize) end
@@ -290,7 +316,10 @@ function Face.__newindex(t, key, value)
   elseif key == "sizeDelta" then
     raw.size = pair(value)
   elseif key == "localScale" then
-    raw.scale = pair(value)[1]
+    raw.scale = pair(value)
+  elseif key == "localEulerAngles" then
+    if raw.children[1] then error("the fake game only turns what holds nothing", 2) end
+    raw.turn = value[3]
   elseif which ~= "component" then
     error(("the fake game has no %s on %s's %s"):format(tostring(key), raw.name, which), 2)
   else
@@ -321,13 +350,20 @@ local function destroy(t)
   remove(rawget(t, "raw"))
 end
 
--- the bottom left corner of an object on screen, in units, and how much it's scaled
+-- the bottom left corner of an object on screen, in units, and how much it's scaled each way
 local function corner(raw)
-  local x, y, by = 0, 0, 1
-  if raw.parent then x, y, by = corner(raw.parent) end
+  local x, y, wide, high = 0, 0, 1, 1
+  if raw.parent then x, y, wide, high = corner(raw.parent) end
   local up = raw.top and raw.parent.size[2] or 0 -- anchored to its parent's top
-  local own = by * (raw.scale or 1)
-  return x + by * raw.pos[1] - own * raw.pivot[1] * raw.size[1], y + by * (up + raw.pos[2]) - own * raw.pivot[2] * raw.size[2], own
+  local across, tall = wide * raw.scale[1], high * raw.scale[2]
+  return x + wide * raw.pos[1] - across * raw.pivot[1] * raw.size[1], y + high * (up + raw.pos[2]) - tall * raw.pivot[2] * raw.size[2], across, tall
+end
+
+-- the shape cutting a piece's children, when it has one
+local function cuts(raw)
+  local mask, rect = raw.added.Mask, raw.added.RectMask2D
+  if mask and mask.enabled and raw.props.enabled ~= false then return true, true end
+  return rect and rect.enabled, false
 end
 
 -- between the mod and the core, as Phigros++'s wall.lua: a mod's table goes in as a plain copy, the core's comes out as
@@ -466,7 +502,8 @@ function kit.cover(parent, name, pos, size, id, level, sharp)
   needs("ui.cover's song", id, "string")
   local n = kit.bar(parent, name, pos, size, C.dark)
   local raw = rawget(n, "raw")
-  raw.kind, raw.cover, raw.level, raw.sharp, raw.masks = "cover", id, level, sharp, true
+  raw.kind, raw.cover, raw.level, raw.sharp = "cover", id, level, sharp
+  n.gameObject:AddComponent("Mask")
   return n
 end
 function kit.avatar(parent, name, pos, size, key)
@@ -500,7 +537,7 @@ end
 function kit.list(parent, name, pos, size, width)
   local view = kit.rect(parent, name, pos, size, { 0, 0, 0, 0 }, { 0, 0 })
   local raw = rawget(view, "raw")
-  raw.clips = true
+  view.gameObject:AddComponent("RectMask2D")
   local content = node("group", "Content", raw)
   local rows = node("group", "Rows", content, width and { (size[1] - width) / 2 + size[2] / 2 * SLOPE, -PAD })
   content.top = true
@@ -718,7 +755,7 @@ local function classes()
       raw.kept = true
       if raw.props.sortingOrder then raw.props.sortingOrder = 0 end -- unity forgets it as it moves the canvas
     end },
-    Canvas = "Canvas", AudioSource = "AudioSource",
+    Canvas = "Canvas", AudioSource = "AudioSource", CanvasGroup = "CanvasGroup",
     AudioClip = { Create = function(name, frames, channels, rate, stream)
       if math.type(frames) ~= "integer" or frames < 1 or stream ~= false then error("not a clip", 2) end
       local raw = node("clip", name)
@@ -735,7 +772,9 @@ local function classes()
     end })
   end
   if options.gone then UE[options.gone], UE.Object[options.gone] = nil, nil end
-  UE.UI = space("UnityEngine.UI.", { Mask = "Mask" })
+  local shapes = { Mask = "Mask", RectMask2D = "RectMask2D" }
+  if options.gone then shapes[options.gone] = nil end
+  UE.UI = space("UnityEngine.UI.", shapes)
   local videos = options.videos
   if videos then
     UE.Video = space("UnityEngine.Video.", { VideoClip = "VideoClip", VideoPlayer = "VideoPlayer" })
@@ -1109,27 +1148,58 @@ function bridge.texts()
   return found
 end
 
+-- how much of a piece's light its groups leave, and what cuts it
+local function through(raw)
+  local light, clips = 1, json.list()
+  local above = raw.parent
+  while above do
+    local cut, slant = cuts(above)
+    if cut then
+      local x, y, wide, high = corner(above)
+      table.insert(clips, 1, { x = x, y = y, w = wide * above.size[1], h = high * above.size[2], slant = slant and above.kind ~= "rect" })
+    end
+    above = above.parent
+  end
+  above = raw
+  while above do
+    if above.added.CanvasGroup then light = light * above.added.CanvasGroup.alpha end
+    above = above.parent
+  end
+  return light, clips
+end
+
 function bridge.scan()
   local found = json.list()
   visible(function(raw)
-    local x, y, by = corner(raw)
-    local p = raw.props
-    found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = by * raw.size[1], h = by * raw.size[2], pivot = raw.pivot,
-      text = p.text, size = p.fontSize and by * p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
-      avatar = raw.avatar, font = p.font, tap = raw.tap ~= nil, parent = raw.parent and raw.parent.name,
-      within = raw.parent and raw.parent.masks and { corner(raw.parent) } or nil,
-      frame = raw.parent and raw.parent.masks and raw.parent.size or nil, order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil, clips = raw.clips }
+    local x, y, wide, high = corner(raw)
+    local p, mask = raw.props, raw.added.Mask
+    local light, clips = through(raw)
+    if mask and mask.enabled and not mask.showMaskGraphic then light = 0 end
+    found[#found + 1] = { kind = raw.kind, name = raw.name, x = x, y = y, w = wide * raw.size[1], h = high * raw.size[2], pivot = raw.pivot,
+      text = p.text, size = p.fontSize and high * p.fontSize, align = p.alignment, colour = p.color, icon = p.sprite, cover = raw.cover,
+      avatar = raw.avatar, font = p.font, tap = raw.tap ~= nil, parent = raw.parent and raw.parent.name, alpha = light, turn = raw.turn,
+      clips = clips, order = p.sortingOrder, box = raw.kind == "text" and raw.size[1] or nil }
   end)
   return found
 end
 
--- a finger lands on the rectangle of a piece, whatever is drawn in it: a slanted one hangs out of its own
+-- a finger lands on the rectangle of a piece, whatever is drawn in it: a slanted one hangs out of its own. what cuts it
+-- only lets through the fingers in its own rectangle, and a group may let them all by
 local function touched(x, y)
   local hit
+  local function on(raw)
+    local left, low, wide, high = corner(raw)
+    return x >= left and x <= left + wide * raw.size[1] and y >= low and y <= low + high * raw.size[2]
+  end
   visible(function(raw)
-    if not raw.props.raycastTarget then return end
-    local left, low = corner(raw)
-    if x >= left and x <= left + raw.size[1] and y >= low and y <= low + raw.size[2] then hit = raw end
+    if not raw.props.raycastTarget or not on(raw) then return end
+    local above = raw
+    while above do
+      local group = above.added.CanvasGroup
+      if group and not group.blocksRaycasts or above ~= raw and cuts(above) and not on(above) then return end
+      above = above.parent
+    end
+    hit = raw
   end)
   if not hit or not hit.tap then return false end
   flow(hit.tap)
@@ -1146,10 +1216,10 @@ function bridge.tap(o)
     if raw.kind == "text" and p.text == o.label or p.sprite == "icon:" .. o.label or raw.name == o.label then
       count = count + 1
       if count == (o.nth or 1) then
-        local x, y = corner(raw)
+        local x, y, across, tall = corner(raw)
         local wide = raw.kind == "text" and raw.size[1] == 0 and host.measure(p.text, p.fontSize) or 0
         local side = p.alignment and p.alignment % 3 or 0 -- left, centre, right
-        at = { x + raw.size[1] / 2 + wide * (0.5 - side / 2), y + raw.size[2] / 2 }
+        at = { x + across * (raw.size[1] / 2 + wide * (0.5 - side / 2)), y + tall * raw.size[2] / 2 }
       end
     end
   end)
@@ -1190,7 +1260,7 @@ function bridge.state()
       sounds[#sounds + 1] = { name = raw.name, volume = raw.props.volume, playing = LOUD.isPlaying(raw), time = LOUD.time(raw) }
     end
   end
-  return { sounds = sounds, decoded = json.list(G.decoded), clock = G.clock, scene = G.scene, played = json.list(G.played), toasts = json.list(G.toasts), shared = json.list(G.shared),
+  return { sounds = sounds, heard = json.list(G.heard), decoded = json.list(G.decoded), clock = G.clock, scene = G.scene, played = json.list(G.played), toasts = json.list(G.toasts), shared = json.list(G.shared),
     made = G.made, errors = json.list(G.errors), logs = json.list(G.logs), pausing = G.pausing, song = G.song, files = options.files,
     loading = G.loading ~= nil }
 end

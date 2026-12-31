@@ -45,13 +45,22 @@ const rgba = (c, by = 1) => `rgba(${c.slice(0, 3).map((x) => Math.round(x * 255)
 const hue = (text) => [...text].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
 const escaped = (text) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const whole = (css, inner) => `<div style="left:0;top:0;width:100%;height:100%;${css}">${inner}</div>`;
+
+/** a piece with the light its groups leave it, turned, and cut to the shapes it's in */
 function drawn(p) {
-  // what's in a cover is cut to its shape
-  if (p.within) {
-    const { within: [x, y], frame: [w, h], ...rest } = p, lean = h * SLOPE;
-    const top = HEIGHT - y - h;
-    return `<div style="left:0;top:0;width:100%;height:100%;clip-path:polygon(${x}px ${top}px,${x + w}px ${top}px,${x + w - lean}px ${top + h}px,${x - lean}px ${top + h}px)">${drawn(rest)}</div>`;
+  let html = p.alpha > 0 ? piece(p) : "";
+  if (!html) return "";
+  if (p.turn) html = whole(`transform-origin:${p.x + p.w * p.pivot[0]}px ${HEIGHT - p.y - p.h * p.pivot[1]}px;transform:rotate(${-p.turn}deg)`, html);
+  if (p.alpha < 1) html = whole(`opacity:${p.alpha}`, html);
+  for (const { x, y, w, h, slant } of p.clips.toReversed()) {
+    const lean = slant ? h * SLOPE : 0, top = HEIGHT - y - h;
+    html = whole(`clip-path:polygon(${x}px ${top}px,${x + w}px ${top}px,${x + w - lean}px ${top + h}px,${x - lean}px ${top + h}px)`, html);
   }
+  return html;
+}
+
+function piece(p) {
   const colour = p.colour ?? [1, 1, 1, 1], top = HEIGHT - p.y - p.h;
   if (p.kind === "text") {
     if (!p.text) return "";

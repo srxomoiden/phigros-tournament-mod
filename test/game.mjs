@@ -188,6 +188,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     get made() { return state().made; },
     /** what can be heard, with the menus' music */
     get sounds() { return state().sounds; },
+    /** the sounds played over others, each { name, loud, at = the game's second } */
+    get heard() { return state().heard; },
     /** the sound files read so far */
     get decoded() { return state().decoded; },
     get toasts() { return state().toasts; },
