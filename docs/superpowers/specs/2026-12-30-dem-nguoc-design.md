@@ -10,7 +10,7 @@ Phigros++ được đọc từ mã nguồn 1.13.1, chưa thử trên máy thật
 Khi cả hai Ready, mod gọi game mở bài ngay, nên đoạn vào bài bị khựng và giật. Bản này đếm ngược theo nhịp tim rồi chuyển
 êm sang màn loading của game. Kèm theo là phần dò PV boss, để biết bản sau có dùng được video sẵn có trong game không.
 
-**Để alpha.4:** chuyển động, màu, âm thanh cho mod, PV boss ([bản nháp](2026-12-30-chuyen-dong-va-mau-design.md)).
+**Để alpha.4:** chuyển động, màu, âm thanh cho mod, PV boss ([bản nháp cũ](2026-12-30-chuyen-dong-va-mau-design.md)).
 
 **Coi là hỏng dù vẫn chạy:** người chơi kẹt ở màn đen; một máy bị tính là rời bài vì đếm ngược; đếm xong mà không vào bài.
 

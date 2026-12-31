@@ -24,6 +24,18 @@ Kế hoạch và thiết kế không nói tới các điểm dưới đây, ho�
 | Từ lúc màn hình đen, nhạc menu để game tự lo. Mod chỉ trả độ to cũ khi hủy đếm, hoặc khi bài đã vào và nhạc đó đã dừng | Có thể nghe nhạc bật lên thoáng qua lúc đen, hoặc nhạc menu im sau bài |
 | Không thấy màn tải sau 8 giây thì màn đen tự mờ đi | Trên máy rất chậm có thể thấy thoáng qua cảnh game đang đổi |
 
+## Bản alpha.4
+
+| Quyết định | Giá phải trả nếu sai |
+|---|---|
+| Lúc tung đồng xu, người cầm máy luôn ở dòng trên. Thứ tự không làm lộ ai thắng | Hai tên có thể bay chéo nhau về chỗ |
+| Đồng xu chạy trong 30 giây của lượt đầu, server không đổi | Không chạm để bỏ qua thì lượt đầu còn khoảng 27 giây |
+| Chạm để bỏ qua thì bỏ luôn các tiếng của đoạn đó | Bỏ qua lúc cộng điểm thì không nghe tiếng thắng |
+| Lúc có clip thì bỏ ảnh tĩnh bên dưới, clip tự hiện ảnh đó tới khi chạy | Clip không chạy được thì vẫn thấy ảnh. Không đọc được ảnh thì nền đen như alpha.3 |
+| Tấm đen sau câu nhắc rộng hơn bản vẽ, đủ cho tên 24 ký tự | Nền bị che thêm một chút |
+| **Rematch** và **Back to 1v1** chỉ nhận tap sau khi màn kết quả hiện xong nửa giây, để chạm đúp bỏ qua không làm rời phòng | Bấm rất nhanh thì phải bấm lại |
+| Các tiếng to theo nhạc menu, tắt nhạc thì tắt theo, như tiếng tim | Người tắt nhạc không nghe được tiếng nào |
+
 ## Phải thử mới biết
 
 - App chat có mở được link `phigrospp://` không. Trang mời luôn hiện mã phòng để nhập tay.
@@ -33,6 +45,7 @@ Kế hoạch và thiết kế không nói tới các điểm dưới đây, ho�
 
 - Tiếng tim có khớp số trên loa thật và tai nghe không dây không: máy tính không thử được độ trễ.
 - Màn đen có liền mạch với màn tải thật của game không: game giả chỉ biết lúc nào màn tải hiện.
+- Clip nền có chạy mượt và lặp liền trên điện thoại không, các chuyển động có làm máy yếu giật không.
 - Nút **Check boss videos** thấy được gì. Video của game có thể chỉ nằm trong bộ nhớ khi đang ở đúng màn của nó.
 
 ## Không tốn gì nếu đổi
@@ -60,3 +73,13 @@ Tìm thấy trong lượt rà soát độc lập, không làm hỏng trận đ�
 4. Server từ chối một yêu cầu sai thì mod lại báo "The 1v1 server can't be reached".
 5. Nếu cả hai máy đều mất hơn 20 giây để vào một bài thì trận cứ lặp giữa Ready và màn tải.
 6. Chưa giới hạn số phòng mỗi người tạo, nên ai biết địa chỉ server cũng có thể dùng hết hạn mức miễn phí trong ngày.
+
+Tìm thấy trong lượt rà soát alpha.4:
+
+7. Nếu game không đặt được ảnh nền vào màn ban/pick (khó xảy ra) thì nền có thể trắng thay vì đen. Vẫn chọn và cấm được.
+8. Ẩn app lâu giữa lúc tung đồng xu hoặc cộng điểm có thể để lại vài dòng lỗi vô hại trong nhật ký.
+
+Đã sửa ở alpha.4:
+
+- Cốt truyện chương 8 của game có thể đổi microwav và Cereris thành bài ẩn lúc vào chơi, và trận có thể kẹt ở màn Ready (đọc trên
+  wiki của Rooms, chưa thấy trên máy thật). Hai bài này không còn được bốc nữa.

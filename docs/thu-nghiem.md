@@ -46,21 +46,42 @@ trọn một trận 3 bài với máy và một trận 3 bài giữa hai ngườ
 
 ## 3. Đếm ngược (bản alpha.3)
 
+Đã thử một trận 3 bài với máy trên Phigros++ 1.13.3, Android 16: cả ba bài đều đếm rồi vào được bài, nhật ký không có lỗi. Màn tải
+hiện sau lúc đen 0–0,7 giây, bài bắt đầu 10–10,7 giây sau khi cả hai Ready (hạn là 20 giây).
+
 Một trận với máy là thử được gần hết. Hai người dùng hai bản khác nhau (alpha.2 và alpha.3) vẫn đấu được với nhau.
 
 - [ ] Cả hai bấm **Ready**: nút đổi thành dòng "You're both ready", rồi 3, 2, 1 hiện lên và màn hình tối dần
 - [ ] Mỗi số hiện đúng lúc nghe nhịp tim. Nếu lệch, ghi lại số tới trước hay tiếng tới trước
 - [ ] Sau số 1 màn hình đen hẳn, rồi màn tải của game hiện dần lên, không giật và không nháy màn nào khác
 - [ ] Nhạc menu nhỏ dần rồi tắt hẳn khi màn hình đen, không bật lên lại lúc đen hay ở màn tải. Hết bài, quay về menu thì nhạc to như cũ
-- [ ] Đen quá 8 giây mà chưa thấy màn tải thì ghi lại
+- [x] Đen quá 8 giây mà chưa thấy màn tải thì ghi lại
 - [ ] Bật **Reduce load times** của Phigros++ rồi thử lại: từ đen vào thẳng bài
 - [ ] Tắt nhạc nền trong cài đặt của game: tiếng tim cũng tắt. Bật lại thì có tiếng, to vừa phải so với nhạc
 - [ ] Đang đếm thì chuyển sang app khác vài giây rồi quay lại: vào bài ngay, không kẹt màn đen
 - [ ] Hai người: một người rời trận lúc đang đếm thì máy kia sáng lại và báo thắng, không vào bài
-- [ ] Hết trận, bấm **Share log**: gửi mình các dòng `started, ... s after both were ready`. Số giây càng gần 20 thì càng dễ bị
+- [x] Hết trận, bấm **Share log**: gửi mình các dòng `started, ... s after both were ready`. Số giây càng gần 20 thì càng dễ bị
       tính là thoát
 - [ ] Cài đặt, tab **Phigros++**, mục **1v1**, bấm **Check boss videos** hai lần, gửi mình cả hai: một lần ở màn chọn chương,
       một lần sau khi mở chương có bài boss
+
+## 4. Chuyển động, âm thanh và nền (bản alpha.4)
+
+Chưa thử trên điện thoại. Một trận với máy là đủ cho gần hết, trừ các mục có hai người. Bản alpha.3 và alpha.4 vẫn đấu được với nhau.
+
+- [ ] Phòng chờ: khung mở ra theo cạnh nghiêng, chữ trồi lên. Bấm **Ready** ngay lúc nút còn đang mở: vẫn nhận
+- [ ] Hai bên Ready: ba vệt quét qua, đồng xu chạy qua lại rồi dừng ở người chọn trước, tên hai người bay về đúng chỗ, không nháy, không thấy hai bản chồng lên nhau
+- [ ] Lần nữa, chạm màn hình lúc đồng xu đang chạy: vào thẳng ban/pick
+- [ ] **Nền ban/pick**: lưới kính mờ, chỉ viền sáng theo sóng, lặp lại không khựng. Nếu lưới đứng yên hoặc nền đen thì gửi log
+- [ ] Chữ vẫn dễ đọc khi sóng sáng đi qua
+- [ ] Chọn, cấm, bài quyết định: mỗi thứ có hiệu ứng và tiếng riêng, máy không giật
+- [ ] 5 giây cuối của lượt: đồng hồ đập đỏ, mỗi giây một tiếng
+- [ ] Hết trận: Acc từng bài cộng vào tổng, rồi mới lộ người thắng, rồi bay về màn kết quả
+- [ ] Hai người: máy người thắng có mảnh vàng, máy người thua lặng hơn
+- [ ] Chạm giữa lúc cộng điểm: về thẳng màn kết quả, **Rematch** bấm được ngay
+- [ ] Độ to của tiếng so với nhạc menu. Tắt nhạc trong game thì các tiếng này cũng tắt
+- [ ] Cài đặt, tab **Phigros++**, mục **1v1**, bật **Reduce motion**: các màn hiện ngay như alpha.3, nền ban/pick đứng yên, vẫn có tiếng
+- [ ] Ẩn app giữa lúc tung đồng xu rồi quay lại: không có gì kẹt trên màn
 
 ## Gửi lỗi
 

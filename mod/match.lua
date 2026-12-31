@@ -1,7 +1,7 @@
 -- this player's side of a match. the server says all of it at each change (match.state, as server/src/wire.ts makes it),
 -- so nothing here decides anything: it starts the songs, tells how they went, and says again what the server missed
 local config, log, net, pool, me, ask = require("config"), require("log"), require("net"), require("pool"), require("me"), require("ask")
-local start = require("start")
+local sound, start = require("sound"), require("start")
 local json = phigrospp.json
 
 local FILE = phigrospp.root .. "/session.json"
@@ -186,6 +186,7 @@ function heard.welcome(m)
   save()
   match.up, chosen, told = true, nil, nil
   start.prepare()
+  sound.prepare()
 end
 
 function heard.state(m)

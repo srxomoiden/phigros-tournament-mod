@@ -1,9 +1,10 @@
 # Thiết kế: chuyển động, màu, âm thanh và PV boss (bản alpha.4)
 
-Ngày 30/12/2026. Trạng thái: **bản nháp**, chờ video mẫu và kết quả dò PV từ alpha.3.
+Ngày 30/12/2026. Trạng thái: **đã thay** bằng [thiết kế alpha.4](2026-12-31-chuyen-dong-alpha4-design.md) ngày 31/12/2026. Giữ lại vì
+mục 5 ghi những gì đã biết về PV boss, phần để molly làm tiếp.
 
 Mục đánh dấu **[tự chọn]** là chỗ yêu cầu chưa nói tới, người viết tự quyết và có thể đổi. Những điều nói về
-Phigros++ được đọc từ mã nguồn 1.13.1, chưa thử trên máy thật.
+Phigros++ được đọc từ mã nguồn 1.13.1 tới 1.13.3, chưa thử trên máy thật.
 
 ## 1. Mục đích
 
@@ -23,7 +24,7 @@ Mod đang chạy đúng nhưng đơn điệu: các màn hiện ra rồi đứng 
 | Việc | Chờ gì |
 |---|---|
 | Nền động | Video mẫu nền của game, bạn sẽ gửi |
-| PV boss | Kết quả dò trên điện thoại, và Cloudflare build lại được để cập nhật server |
+| PV boss | Duyệt bước ghi lại PV ở mục 5, rồi kết quả của nó |
 
 **Coi là hỏng dù vẫn chạy:** chuyển động làm khó đọc hoặc khó bấm; làm chậm lượt chọn–cấm; làm giật lúc đang đánh.
 
@@ -105,15 +106,38 @@ phần hiện ra bằng mờ dần 0,2 giây. Màu và đếm ngược vẫn cò
 ### Điều đã biết
 
 - Các màn PV của game có mặt trong danh sách mod được đọc, nên có cơ sở để thử.
-- Mod không có cách nạp thẳng video theo tên. Nhiều khả năng phải mở cảnh PV của game, mà cảnh đó có bước mở khóa bài và ghi bản lưu.
-  Chỉ làm nếu chặn được chắc chắn bước ghi đó.
+- **Đã có mod làm được việc này:** [Boss cinematics](https://github.com/ggmolly/phigrospp-boss-cinematics) của tác giả Phigros++ (giấy phép
+  AGPL-3.0, cùng loại với repo này). Game giữ mỗi PV trong một cảnh riêng, cảnh đó tự mở bài khi chiếu xong. Mod kia mở cảnh bằng
+  `SceneManager.LoadScene`, rồi chặn đúng lúc cảnh đòi mở bài. Tác giả ghi là không ghi gì vào bản lưu.
+- Mod mình có thể đi cùng đường đó và mở bài của trận khi PV xong. Người chơi không phải cài thêm Boss cinematics.
+- Nó có 6 trong 8 bài đã chốt. Hai bài còn lại có video tên "intro", chưa biết game giữ ở đâu.
+- **PV của game không phải video chạy một mạch.** Bài thì phải chạm để bắt đầu, bài thì phải giữ ngón tay giữa hai đoạn, bài thì phải
+  chọn độ khó. Trong trận, mod nên tự làm các bước này thay người chơi. **[tự chọn]** Chưa biết làm được với cảnh nào.
+- Bài chưa mở khóa thì không có trong khoảng bài chung của hai người, nên không gặp cảnh bị khóa.
 - Nếu không được, mod tự vẽ đoạn mở màn boss dài khoảng 4 giây từ bìa bài: tắt đèn, chữ BOSS, tên bài.
+
+### Báo cáo dò đầu tiên (alpha.3, trên điện thoại)
+
+- Tìm thấy đủ 8 bài, bài nào cũng có EZ, HD, IN, AT.
+- Ở ngoài cảnh PV thì không có video nào trong bộ nhớ. Vậy phải mở đúng cảnh, không lấy riêng video ra được.
+- Đọc được trình phát video của các cảnh, nên mod biết PV dài bao lâu và xong lúc nào.
+- Phigros++ không cho mod bấm nút của game. Mod gọi được lệnh của chính cảnh đó, nhưng nút dò của alpha.3 không ghi tên lệnh.
+- Một trong hai bài còn thiếu có lớp mở khóa nhưng rỗng, nên chưa biết PV của nó phát ở đâu.
+
+### Đề xuất, chưa duyệt: ghi lại PV
+
+Nút **Record boss videos** trong mục 1v1, thay cho **Check boss videos**. Bật lên thì mod chỉ quan sát và ghi vào nhật ký: tên cảnh,
+video nào bắt đầu và dài bao lâu, lệnh nào của cảnh chạy khi người chơi chạm. Mod không mở cảnh và không gọi lệnh nào. Người thử xem
+6 PV bằng Boss cinematics, vào chơi 2 bài còn lại, rồi gửi nhật ký. Tự tắt sau 15 phút.
+
+Cách khác là không cần ghi: mở cảnh PV rồi để mỗi người tự chạm như trong game. Làm ngay được với 6 bài, nhưng hai người xem lệch nhau.
 
 ### Cần thêm
 
 - Server có một giai đoạn chiếu PV trước khi vào bài, tối đa 60 giây, kết thúc khi cả hai xem xong hoặc cùng bấm Skip.
 - Hết PV thì crossfade sang màn loading, không đếm ngược.
-- Cần Cloudflare build được để cập nhật server. Phần này viết tiếp khi có kết quả dò.
+- Server cập nhật được bình thường: các lần build của `main` đều thành công.
+- Phần này viết tiếp khi có kết quả ghi lại PV.
 
 ## 6. Kiểm thử
 

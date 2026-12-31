@@ -66,12 +66,14 @@ const roughly = (text, size) => [...text].reduce((sum, c) => sum + (c.codePointA
  * @param reduced whether Phigros++ skips the game's loading screen, as its own setting does
  * @param broken the function of phigrospp.ui that fails, gone the class or function of Unity that isn't there
  * @param videos { clips, players, scenes } of the game in memory, cut the class this version of the game hasn't
+ * @param slides whether the mod's screens slide in as they open, as on a phone
+ * @param clip how the mod's video goes: "ready", "never" when it doesn't play, "bad" when it can't be made, "none" when its picture can't either
  * @param speed how much faster than the wall's the game's clock goes, as the server's SPEED
  */
 export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.5, avatar = "", songs = SONGS, locked = [],
   clock = "manual", speed = 1, width = 1920, files = {}, settings = {}, notes = 1000, mod = MOD, main,
   scene = "ChapterSelector", records = [], pixels = 1080, loading = 2, measure = roughly, respond, sound = "ok",
-  music = 0.8, reduced = false, broken, gone, videos, cut, listed = false } = {}) {
+  music = 0.8, reduced = false, broken, gone, videos, cut, listed = false, slides = false, clip = "ready" } = {}) {
   const lua = await factory.createEngine();
   const granted = {};
   for (const each of JSON.parse(fs.readFileSync(path.join(mod, "mod.json"), "utf8")).permissions.network.hosts) {
@@ -188,6 +190,8 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     get made() { return state().made; },
     /** what can be heard, with the menus' music */
     get sounds() { return state().sounds; },
+    /** the sounds played over others, each { name, loud, at = the game's second } */
+    get heard() { return state().heard; },
     /** the sound files read so far */
     get decoded() { return state().decoded; },
     get toasts() { return state().toasts; },
@@ -214,7 +218,7 @@ export async function boot({ host = "127.0.0.1:9", tag = "Alice#0042", rks = 15.
     },
   };
 
-  call("start", { allowed: ALLOWED, options: { sound, music, listed, reduced, broken, gone, videos, cut, granted, tag, rks, avatar, songs, records, pixels, loading, files, settings, notes, epoch: Date.now() / 1000,
+  call("start", { allowed: ALLOWED, options: { slides, clip, sound, music, listed, reduced, broken, gone, videos, cut, granted, tag, rks, avatar, songs, records, pixels, loading, files, settings, notes, epoch: Date.now() / 1000,
     locked: Object.fromEntries(locked.map((each) => [each, true])) } });
   call("scene", { name: scene });
   if (clock === "real") {

@@ -76,7 +76,8 @@ local build = {
     local found, loudest = UE.Object.FindObjectsOfType(UE.AudioSource), nil
     for i = 0, #found - 1 do
       local source = found[i]
-      if source.isPlaying then
+      -- not one of the mod's own, which plays as loud as it's told
+      if source.isPlaying and not source.gameObject.name:find("^phigros%-1v1") then
         music[#music + 1] = { source = source, volume = source.volume }
         loudest = math.max(loudest or 0, source.volume)
       end

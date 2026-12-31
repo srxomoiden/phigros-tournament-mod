@@ -25,6 +25,9 @@ Làm một lần, bằng trình duyệt trên máy tính hoặc điện thoại.
 
 Từ đó, mỗi lần mã trên `main` đổi thì server tự cập nhật.
 
+Dấu ✗ của Cloudflare trên GitHub ở một nhánh khác `main` không ảnh hưởng tới server: Cloudflare thử dựng bản xem trước cho
+nhánh đó, mà `server/wrangler.jsonc` chưa có khối `previews`.
+
 ## 3. Lấy địa chỉ
 
 Trang của `phigros-tournament` hiện một địa chỉ dạng `https://phigros-tournament.<tên của bạn>.workers.dev`. Địa chỉ này không phải

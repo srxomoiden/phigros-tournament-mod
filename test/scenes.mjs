@@ -93,11 +93,12 @@ export const stretched = (scene) => ({
     { ...scene[key], players: scene[key].players.map((p, i) => p && { ...p, name: i ? MIXED : LONG }) }])),
 });
 
-/** a match whose server says what's given to tell(), and what the mod says to it */
+/** a match whose server says what's given to tell(), and what the mod says to it. moves: whether its screens move */
 export async function stage(options = {}) {
-  const { songs = SONGS.map((s, i) => ({ ...s, name: TITLES[i] ?? s.name, composer: BY[i] ?? s.composer })), ...others } = options;
+  const { moves = false, settings, songs = SONGS.map((s, i) => ({ ...s, name: TITLES[i] ?? s.name, composer: BY[i] ?? s.composer })), ...others } = options;
   const g = await boot({ tag: "Lumi#2418", rks: 15.87, songs: songs.map((s) => ({ ...s, charts: { ...s.charts, AT: s.charts.AT ?? s.charts.IN } })),
-    records: SONGS.slice(0, 5).map((s) => ({ id: s.id, difficulty: "AT", score: 980_000, accuracy: 98.74, fc: false })), ...others });
+    records: SONGS.slice(0, 5).map((s) => ({ id: s.id, difficulty: "AT", score: 980_000, accuracy: 98.74, fc: false })),
+    settings: { "Reduce motion": !moves, ...settings }, ...others });
   g.lua(`local net = require("net")
     net.said = phigrospp.json.list()
     net.open = function(code, on) net.on = on end
@@ -106,29 +107,33 @@ export async function stage(options = {}) {
     require("match").enter("K7Q2MX", "secret")
     net.on.message({ t = "welcome", token = "secret" })
     net.said = phigrospp.json.list()`);
-  g.tell = (message) => {
+  g.tell = (message, seconds = 0.1) => {
     g.lua(`require("net").on.message(phigrospp.json.decode([==[${JSON.stringify(message)}]==]))`);
-    g.tick(0.1);
+    g.tick(seconds);
   };
   Object.defineProperty(g, "said", { get: () => g.lua(`return require("net").said`) });
   return g;
 }
 
-export async function scene(name, { long, ...options } = {}) {
+/** a scene as it is, or as it's drawn first */
+export async function scene(name, { long, first, ...options } = {}) {
   const s = long ? stretched(SCENES[name]) : SCENES[name];
   const songs = s.songs && { songs: s.songs };
   if (s.state) {
     const g = await stage({ ...songs, ...options });
     if (s.before) g.tell(s.before);
+    if (first) return g.tell(s.state, 0.01), g;
     g.tell(s.state);
     g.tick(s.wait ?? 0);
     if (s.lua) g.lua(s.lua);
     g.tick(s.wait ?? 0);
+    if ("moves" in options && s.tap) g.tick(2); // a text is where it stays only once it's there
     for (const label of s.tap ?? []) g.tap(label);
     g.tick(0.1);
     return g;
   }
-  const g = await boot({ ...songs, ...options, respond: () => ({ rooms: s.rooms ?? ROOMS }) });
+  const { moves, ...others } = options;
+  const g = await boot({ ...songs, ...others, respond: () => ({ rooms: s.rooms ?? ROOMS }) });
   for (const label of s.tap) {
     g.tap(label);
     await new Promise((resolve) => setTimeout(resolve, 5));

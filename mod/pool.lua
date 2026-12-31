@@ -3,7 +3,13 @@
 local pool = {}
 
 local LEVELS = { "IN", "AT" }
+-- chapter 8's story starts Crave Wave and The Chariot ~REVIIVAL~ in the place of these, and the match would wait for them
+local SWAPPED = { microwav = true, cereris = true }
 local unlocked -- read once per screen of the game: a song played may have unlocked another
+
+local function swapped(s)
+  return SWAPPED[s.name:lower():gsub("%W", "")] or SWAPPED[s.id:lower():match("^(%w+)%.")]
+end
 
 local function all()
   if unlocked then return unlocked end
@@ -11,7 +17,7 @@ local function all()
   for _, s in ipairs(songs()) do
     for _, level in ipairs(LEVELS) do
       local chart = s.charts[level]
-      if chart and phigrospp.unlocked(s.id, level) then
+      if chart and not swapped(s) and phigrospp.unlocked(s.id, level) then
         unlocked[#unlocked + 1] = { id = s.id, level = level, constant = math.floor(chart.constant * 10 + 0.5) }
       end
     end

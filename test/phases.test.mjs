@@ -169,11 +169,12 @@ describe("picks and bans", () => {
   });
 
   test("count down each frame without being drawn again", async () => {
-    const g = await scene("theirs");
+    const g = await scene("theirs", { sound: "bad" });
     const bar = () => g.scan().find((p) => p.name === "phigros-1v1-left").w;
     has(g, "4");
-    const before = g.made, long = bar();
+    const long = bar();
     g.tick(1);
+    const before = g.made;
     has(g, "3");
     expect(bar()).toBeLessThan(long);
     g.tick(5);

@@ -89,19 +89,31 @@ reviewed and asks to let it reach its server: agree to both.
   - [x] Duyệt tài liệu thiết kế
   - [x] Viết [kế hoạch lập trình](docs/superpowers/plans/2026-12-30-dem-nguoc.md)
   - [x] Lập trình và kiểm thử
+  - [x] Phát hành `v0.1.0-alpha.3`
   - [ ] Thử trên điện thoại thật
-- [ ] Bản alpha.4: chuyển động, màu, âm thanh và PV boss
-  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md), chọn màu và mức chuyển động
-  - [x] Viết [bản nháp thiết kế](docs/superpowers/specs/2026-12-30-chuyen-dong-va-mau-design.md)
-  - [ ] Nền động theo nền của game, chờ video mẫu
-  - [ ] PV boss, chờ kết quả dò từ alpha.3 và cập nhật server
+- [ ] Bản alpha.4, bản cuối trước khi bàn giao: giữ thiết kế alpha.3, thêm chuyển động và âm thanh
+  - [x] Vẽ [bản xem trước chuyển động](docs/giao-dien/chuyen-dong/README.md) cho phòng chờ, đoạn mở màn, ban/pick và màn kết quả
+  - [x] Duyệt bản xem trước với bộ âm thanh A
+  - [x] Viết [tài liệu thiết kế](docs/superpowers/specs/2026-12-31-chuyen-dong-alpha4-design.md) và [kế hoạch lập trình](docs/superpowers/plans/2026-12-31-chuyen-dong-alpha4.md)
+  - [x] Duyệt thiết kế và kế hoạch
+  - [x] Lập trình và kiểm thử, có cài đặt giảm chuyển động
+  - [x] Bỏ hai bài của chương 8 khỏi lượt rút
+  - [x] Nền kính mờ, viền phát sáng cho màn ban/pick
+  - [x] Rà soát độc lập và sửa các lỗi tìm được
+  - [ ] Phát hành `v0.1.0-alpha.4`
+  - [ ] Thử trên [điện thoại thật](docs/thu-nghiem.md)
+- [ ] Giải lớn
+  - [x] Viết [brief](docs/brief.md) bằng tiếng Anh: luật 1v1, giải loại trực tiếp, ban tổ chức
+  - [x] Duyệt brief
 
 ## Tài liệu
 
+- [Brief cho 1v1 và giải lớn](docs/brief.md) (tiếng Anh)
 - [Cài đặt server trên Cloudflare](docs/cai-dat-server.md)
 - [Thử trên máy thật](docs/thu-nghiem.md)
 - [Những điều được quyết trong lúc làm, và lỗi nhỏ để lại sau](docs/quyet-dinh.md)
 - Chạy test: `npm ci && npm test` trong `server/` và trong `test/` (cần cài cả hai, vì test của mod chạy server thật)
 - Vẽ thử màn hình: `cd test && node render.mjs all shots`
+- Quay thử một trận từ mã thật của mod, có tiếng: `cd test && node film.mjs tran.mp4`
 
 Giấy phép: [AGPL-3.0](LICENSE). Riêng tiếng nhịp tim (`mod/sounds/heartbeat.ogg`) do chủ dự án cung cấp và không thuộc giấy phép này.
